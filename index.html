@@ -3,15 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Dawn of Tides: Kale Fethi</title>
+    <title>Dawn of Tides: Ada Savaşları</title>
     <style>
         :root {
-            --bg: #0b1929;
-            --panel: rgba(13, 27, 42, 0.94);
-            --border: rgba(148, 163, 184, 0.25);
+            --bg: #0c1421;
+            --panel: rgba(15, 23, 42, 0.95);
+            --border: rgba(51, 65, 85, 0.6);
             --gold: #f59e0b;
-            --ally: #3b82f6;
-            --enemy: #ef4444;
+            --ally: #2563eb;
+            --enemy: #dc2626;
             --neutral: #64748b;
         }
 
@@ -22,7 +22,7 @@
             height: 100dvh;
             overflow: hidden;
             background-color: var(--bg);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: system-ui, -apple-system, sans-serif;
             user-select: none;
             -webkit-user-select: none;
             touch-action: none;
@@ -33,166 +33,164 @@
             height: 100%;
             display: flex;
             flex-direction: column;
-            padding-top: env(safe-area-inset-top);
-            padding-bottom: env(safe-area-inset-bottom);
         }
 
-        .map-wrap {
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            z-index: 10;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .resource-group {
+            display: flex;
+            gap: 16px;
+        }
+
+        .resource { display: flex; align-items: center; gap: 5px; }
+        .gold { color: var(--gold); }
+        .troops { color: #38bdf8; }
+        .power { color: #a855f7; }
+
+        .game-area {
             position: relative;
-            flex: 1 1 auto;
+            flex: 1;
             width: 100%;
-            min-height: 55dvh;
             overflow: hidden;
+            background: radial-gradient(circle at center, #111b2e 0%, #080f1a 100%);
         }
 
         #gameCanvas {
             width: 100%;
             height: 100%;
             display: block;
+            cursor: grab;
         }
+        #gameCanvas:active { cursor: grabbing; }
 
-        .hud {
-            padding: 4px 8px;
-            gap: 4px;
-            flex-wrap: nowrap;
-            overflow-x: auto;
-            background: var(--panel);
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            z-index: 10;
-        }
-
-        .resource-bar {
-            display: flex;
-            gap: 10px;
-            color: white;
-            font-size: 13px;
-            font-weight: bold;
-        }
-
-        .resource-item { display: flex; align-items: center; gap: 4px; }
-        .resource-gold { color: var(--gold); }
-        .resource-wood { color: #d97706; }
-        .resource-iron { color: #94a3b8; }
-        .resource-population { color: #10b981; }
-
-        .time-control {
-            display: flex;
-            gap: 4px;
-        }
-
-        .time-btn {
-            background: rgba(30, 41, 59, 0.8);
-            border: 1px solid var(--border);
-            color: white;
-            padding: 4px 10px;
-            cursor: pointer;
-            border-radius: 4px;
-            font-size: 12px;
-        }
-        .time-btn.active {
-            background: var(--gold);
-            color: black;
-            font-weight: bold;
-        }
-
-        .panel {
+        .control-panel {
             position: fixed;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 380px;
             background: var(--panel);
             border: 1px solid var(--border);
-            padding: 12px 16px;
+            border-radius: 16px;
+            padding: 16px;
+            color: #fff;
             display: none;
             flex-direction: column;
-            gap: 10px;
-            width: 85%;
-            max-width: 360px;
-            border-radius: 12px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
-            color: white;
-            z-index: 20;
-            max-height: 70dvh;
-            overflow-y: auto;
+            gap: 12px;
+            z-index: 100;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
         }
 
         .panel-header {
             display: flex;
             justify-content: space-between;
-            align-items: center;
+            align-items: flex-start;
         }
 
-        .btn {
-            background: rgba(30, 41, 59, 0.8);
-            border: 1px solid var(--border);
-            color: white;
-            padding: 8px;
-            border-radius: 6px;
-            cursor: pointer;
-            text-align: center;
-            font-size: 12px;
-            font-weight: bold;
-        }
-
-        .btn:hover { background: rgba(51, 65, 85, 0.9); border-color: var(--gold); }
-
-        .btn-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-        }
+        .island-title { font-size: 18px; margin: 0; }
+        .island-trait { font-size: 12px; color: #94a3b8; margin: 2px 0 0 0; }
 
         .close-btn {
             background: none;
             border: none;
             color: #94a3b8;
-            font-size: 22px;
+            font-size: 24px;
             cursor: pointer;
-            padding: 0 5px;
+            padding: 0;
+            line-height: 1;
         }
-        .close-btn:hover { color: white; }
+        .close-btn:hover { color: #fff; }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .btn {
+            background: #1e293b;
+            border: 1px solid var(--border);
+            color: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn:hover:not(:disabled) {
+            background: #334155;
+            border-color: var(--gold);
+            transform: translateY(-1px);
+        }
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .trait-desc {
+            font-size: 12px;
+            background: rgba(0,0,0,0.2);
+            padding: 8px;
+            border-radius: 8px;
+            color: #cbd5e1;
+            line-height: 1.4;
+        }
 
         @media (max-width: 640px) {
-            .hud { padding: 4px 6px; gap: 4px; }
-            button { padding: 5px 8px; font-size: 11px; }
-            .map-wrap { min-height: 60dvh; }
+            .resource-group { gap: 10px; font-size: 12px; }
+            .action-buttons { grid-template-columns: 1fr; }
         }
     </style>
 </head>
 <body>
     <div id="app">
         <div class="hud">
-            <div class="resource-bar">
-                <div class="resource-item resource-gold">Altın: <span id="gold">500</span></div>
-                <div class="resource-item resource-wood">Odun: <span id="wood">300</span></div>
-                <div class="resource-item resource-iron">Demir: <span id="iron">150</span></div>
-                <div class="resource-item resource-population">Nüfus: <span id="population">0</span>/<span id="max-population">50</span></div>
+            <div class="resource-group">
+                <div class="resource gold">Altın: <span id="res-gold">300</span></div>
+                <div class="resource troops">Asker: <span id="res-troops">50</span></div>
+                <div class="resource power">Güç: <span id="res-power">0</span></div>
             </div>
-
-            <div class="time-control">
-                <button class="time-btn active" onclick="setGameSpeed(1)">1x</button>
-                <button class="time-btn" onclick="setGameSpeed(2)">2x</button>
-                <button class="time-btn" onclick="setGameSpeed(5)">5x</button>
-            </div>
+            <div>Dawn of Tides</div>
         </div>
 
-        <div class="map-wrap">
+        <div class="game-area">
             <canvas id="gameCanvas"></canvas>
         </div>
 
-        <div class="panel" id="castlePanel">
+        <div class="control-panel" id="islandPanel">
             <div class="panel-header">
                 <div>
-                    <h3 id="castleName" style="margin:0; font-size: 18px;">Kale Adı</h3>
-                    <p style="margin:0; color: #94a3b8; font-size: 13px;" id="castleType">Tür</p>
+                    <h3 class="island-title" id="islandName">Ada Adı</h3>
+                    <p class="island-trait" id="islandTrait">Özellik</p>
                 </div>
-                <button class="close-btn" onclick="closeCastlePanel()">&times;</button>
+                <button class="close-btn" onclick="closePanel()">&times;</button>
             </div>
-            <hr style="border:0; border-top: 1px solid var(--border); margin: 6px 0;">
-            <div class="btn-grid" id="actionGrid"></div>
+
+            <div class="trait-desc" id="traitDesc">
+                Bu ada özel bir niteliğe sahip.
+            </div>
+
+            <div style="font-size: 12px; color: #94a3b8; display: flex; justify-content: space-between;">
+                <span>Sahibi: <strong id="islandOwner" style="color:white;">Tarafsız</strong></span>
+                <span>Asker: <strong id="islandGarrison" style="color:white;">0</strong></span>
+            </div>
+
+            <div class="action-buttons" id="actionButtons">
+                <!-- Dinamik buton alanları -->
+            </div>
         </div>
     </div>
 
@@ -200,111 +198,143 @@
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
 
-        let camera = { x: 0, y: 0, zoom: 1 };
+        // Kamera sistemi (Zoom ve Pan)
+        let camera = { x: 0, y: 0, zoom: 0.8 };
         let isDragging = false;
         let lastMousePos = { x: 0, y: 0 };
-        let touchStartDist = 0;
+        let initialPinchDistance = null;
 
-        let resources = { gold: 500, wood: 300, iron: 150, population: 0, maxPopulation: 50 };
-        const CASTLE_TYPES = { ALLY: '#3b82f6', ENEMY: '#ef4444', NEUTRAL: '#64748b' };
+        // Ekonomi
+        let resources = { gold: 300, troops: 50 };
+        let selectedIsland = null;
 
-        let castles = [];
-        let roads = [];
-        let units = [];
-        let selectedCastle = null;
-        let gameTime = 0;
-        let gameSpeed = 1;
+        // Ada Tipleri ve Özellikleri
+        const TRAITS = {
+            fortress: {
+                name: "Kuşatılmaz Kale",
+                desc: "Savunma gücü yüksektir, ele geçirilmesi zordur. Garnizon askerini hızlı yeniler.",
+                bonus: "defense"
+            },
+            academy: {
+                name: "Savaş Akademisi",
+                desc: "Fethedildiğinde asker üretim maliyetini düşürür ve düzenli asker sağlar.",
+                bonus: "troops"
+            },
+            treasury: {
+                name: "Altın Limanı",
+                desc: "Yüksek ticaret hacmi sayesinde her dakika pasif altın üretir.",
+                bonus: "gold"
+            },
+            normal: {
+                name: "Verimli Topraklar",
+                desc: "Standart ada bölgesi. Nüfus ve vergi için uygundur.",
+                bonus: "balanced"
+            }
+        };
 
-        class Castle {
-            constructor(id, name, owner, x, y, type) {
+        const OWNERS = {
+            ALLY: { color: '#2563eb', label: 'Siz' },
+            ENEMY: { color: '#dc2626', label: 'Rakip' },
+            NEUTRAL: { color: '#64748b', label: 'Tarafsız' }
+        };
+
+        class Island {
+            constructor(id, name, trait, x, y, size, owner, troops) {
                 this.id = id;
                 this.name = name;
-                this.owner = owner;
+                this.trait = trait;
                 this.x = x;
                 this.y = y;
-                this.type = type;
-                this.population = 0;
-                this.maxPopulation = 100;
-                this.wallHealth = 1000;
-                this.maxWallHealth = 1000;
+                this.size = size;
+                this.owner = owner; // 'ALLY', 'ENEMY', 'NEUTRAL'
+                this.garrison = troops;
+                this.maxGarrison = size * 5;
+                this.productionTimer = 0;
+            }
+
+            update(dt) {
+                // Asker ve kaynak üretimi
+                this.productionTimer += dt;
+                if (this.productionTimer > 2) {
+                    this.productionTimer = 0;
+                    
+                    if (this.garrison < this.maxGarrison) {
+                        this.garrison += this.owner === 'ALLY' ? 2 : 1;
+                    }
+
+                    if (this.owner === 'ALLY') {
+                        resources.gold += this.trait === 'treasury' ? 15 : 5;
+                    }
+                }
             }
 
             draw(ctx) {
                 ctx.save();
                 ctx.translate(this.x, this.y);
+
+                // Dış su/aura halkası
                 ctx.beginPath();
-                ctx.arc(0, 0, 35, 0, Math.PI * 2);
-                ctx.fillStyle = CASTLE_TYPES[this.owner.toUpperCase()] + '22';
+                ctx.arc(0, 0, this.size + 15, 0, Math.PI * 2);
+                ctx.fillStyle = OWNERS[this.owner].color + '15';
                 ctx.fill();
+
+                // Ada gövdesi
                 ctx.beginPath();
-                ctx.arc(0, 0, 25, 0, Math.PI * 2);
+                ctx.arc(0, 0, this.size, 0, Math.PI * 2);
                 ctx.fillStyle = '#1e293b';
                 ctx.fill();
                 ctx.lineWidth = 3;
-                ctx.strokeStyle = CASTLE_TYPES[this.owner.toUpperCase()];
+                ctx.strokeStyle = OWNERS[this.owner].color;
                 ctx.stroke();
-                ctx.fillStyle = '#334155';
-                ctx.fillRect(-10, -10, 20, 20);
+
+                // İç detaylar (Ada konsepti)
                 ctx.beginPath();
-                ctx.moveTo(0, -10);
-                ctx.lineTo(10, -20);
-                ctx.lineTo(0, -24);
-                ctx.closePath();
-                ctx.fillStyle = CASTLE_TYPES[this.owner.toUpperCase()];
+                ctx.arc(0, 0, this.size - 8, 0, Math.PI * 2);
+                ctx.fillStyle = '#111827';
                 ctx.fill();
+
+                // İsim Etiketi
                 ctx.fillStyle = '#ffffff';
-                ctx.font = '12px Arial';
+                ctx.font = 'bold 12px sans-serif';
                 ctx.textAlign = 'center';
-                ctx.fillText(this.name, 0, 42);
+                ctx.fillText(this.name, 0, this.size + 28);
+
+                // Asker Sayısı Etiketi
+                ctx.font = '11px sans-serif';
+                ctx.fillStyle = '#94a3b8';
+                ctx.fillText(`Asker: ${this.garrison}`, 0, this.size + 42);
+
                 ctx.restore();
             }
 
-            update() {
-                if (this.owner === 'ally' && this.population < this.maxPopulation) {
-                    this.population += 0.05 * gameSpeed;
-                }
+            isClicked(wx, wy) {
+                const dist = Math.hypot(wx - this.x, wy - this.y);
+                return dist <= this.size + 10;
             }
         }
 
-        class Road {
-            constructor(startCastle, endCastle) {
-                this.startCastle = startCastle;
-                this.endCastle = endCastle;
-            }
-            draw(ctx) {
-                ctx.save();
-                ctx.beginPath();
-                ctx.moveTo(this.startCastle.x, this.startCastle.y);
-                ctx.lineTo(this.endCastle.x, this.endCastle.y);
-                ctx.strokeStyle = 'rgba(148, 163, 184, 0.4)';
-                ctx.lineWidth = 2;
-                ctx.setLineDash([8, 4]);
-                ctx.stroke();
-                ctx.restore();
-            }
-        }
-
-        class Unit {
-            constructor(owner, fromCastle, toCastle, type) {
+        class Troop {
+            constructor(owner, fromIsland, toIsland) {
                 this.owner = owner;
-                this.x = fromCastle.x;
-                this.y = fromCastle.y;
-                this.toCastle = toCastle;
-                this.type = type;
-                this.speed = 1.5 * (type === 'cavalry' ? 1.6 : 0.8);
-                let dx = toCastle.x - fromCastle.x;
-                let dy = toCastle.y - fromCastle.y;
-                this.dist = Math.sqrt(dx * dx + dy * dy);
-                this.vx = (dx / this.dist) * this.speed;
-                this.vy = (dy / this.dist) * this.speed;
-                this.progress = 0;
+                this.x = fromIsland.x;
+                this.y = fromIsland.y;
+                this.target = toIsland;
+                this.speed = 100; // piksel/saniye
+                this.power = 20;
+
+                const dx = toIsland.x - fromIsland.x;
+                const dy = toIsland.y - fromIsland.y;
+                const dist = Math.hypot(dx, dy);
+                this.vx = (dx / dist) * this.speed;
+                this.vy = (dy / dist) * this.speed;
             }
 
-            update() {
-                this.x += this.vx * gameSpeed;
-                this.y += this.vy * gameSpeed;
-                this.progress += this.speed * gameSpeed;
-                if (this.progress >= this.dist) {
+            update(dt) {
+                this.x += this.vx * dt;
+                this.y += this.vy * dt;
+
+                const distToTarget = Math.hypot(this.target.x - this.x, this.target.y - this.y);
+                if (distToTarget < 20) {
                     this.arrive();
                     return false;
                 }
@@ -312,78 +342,75 @@
             }
 
             arrive() {
-                if (this.toCastle.owner !== this.owner) {
-                    this.toCastle.wallHealth -= (this.type === 'catapult' ? 100 : 25);
-                    if (this.toCastle.wallHealth <= 0) {
-                        this.toCastle.wallHealth = this.toCastle.maxWallHealth;
-                        this.toCastle.owner = this.owner;
+                if (this.target.owner !== this.owner) {
+                    // Saldırı
+                    if (this.target.garrison > this.power) {
+                        this.target.garrison -= this.power;
+                    } else {
+                        // Fetih gerçekleşti
+                        this.target.owner = this.owner;
+                        this.target.garrison = Math.abs(this.power - this.target.garrison);
                     }
                 } else {
-                    this.toCastle.population = Math.min(this.toCastle.maxPopulation, this.toCastle.population + 10);
+                    // Takviye
+                    this.target.garrison = Math.min(this.target.maxGarrison, this.target.garrison + this.power);
                 }
-                updateResources();
             }
 
             draw(ctx) {
                 ctx.save();
                 ctx.translate(this.x, this.y);
                 ctx.beginPath();
-                ctx.arc(0, 0, 6, 0, Math.PI * 2);
-                ctx.fillStyle = CASTLE_TYPES[this.owner.toUpperCase()];
+                ctx.arc(0, 0, 5, 0, Math.PI * 2);
+                ctx.fillStyle = OWNERS[this.owner].color;
                 ctx.fill();
                 ctx.restore();
             }
         }
 
-        function initGame() {
-            const map = document.querySelector('.map-wrap');
-            canvas.width = map.clientWidth;
-            canvas.height = map.clientHeight;
+        let islands = [];
+        let troops = [];
 
-            camera.x = canvas.width / 2;
-            camera.y = canvas.height / 2;
+        function init() {
+            // Rastgele değil, stratejik ada dağılımı (Haritayı büyütüyoruz)
+            islands.push(new Island(1, "Ana Başkent", "fortress", 200, 250, 45, 'ALLY', 100));
+            islands.push(new Island(2, "Doğu Kalesi", "fortress", 1000, 200, 40, 'ENEMY', 80));
+            islands.push(new Island(3, "Akademi Adası", "academy", 600, 100, 35, 'NEUTRAL', 30));
+            islands.push(new Island(4, "Altın Körfezi", "treasury", 700, 500, 45, 'NEUTRAL', 40));
+            islands.push(new Island(5, "Kuzey Karakolu", "normal", 350, -50, 30, 'ENEMY', 50));
+            islands.push(new Island(6, "Güney Limanı", "normal", 900, 750, 35, 'NEUTRAL', 25));
 
-            castles = [
-                new Castle(1, 'Gümüşhisar', 'ally', 400, 300, 'capital'),
-                new Castle(2, 'Kuzeykara', 'enemy', 400, 150, 'fort'),
-                new Castle(3, 'Güneykapı', 'neutral', 400, 450, 'village'),
-                new Castle(4, 'Doğunokta', 'enemy', 550, 300, 'village'),
-                new Castle(5, 'Batıbey', 'neutral', 250, 300, 'village')
-            ];
-
-            roads = [
-                new Road(castles[0], castles[1]),
-                new Road(castles[0], castles[2]),
-                new Road(castles[0], castles[3]),
-                new Road(castles[0], castles[4])
-            ];
-
-            updateResources();
+            resizeCanvas();
+            requestAnimationFrame(gameLoop);
         }
 
-        // Fare Etkinlikleri (Masaüstü)
-        canvas.addEventListener('mousedown', (e) => {
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            camera.x = canvas.width / 2 - 500;
+            camera.y = canvas.height / 2 - 300;
+        }
+
+        // --- Etkileşimler ---
+        canvas.addEventListener('mousedown', e => {
             isDragging = true;
             lastMousePos = { x: e.clientX, y: e.clientY };
 
-            const rect = canvas.getBoundingClientRect();
-            const worldX = ((e.clientX - rect.left) - camera.x) / camera.zoom;
-            const worldY = ((e.clientY - rect.top) - camera.y) / camera.zoom;
-
-            let hit = false;
-            for (let castle of castles) {
-                let dx = worldX - castle.x;
-                let dy = worldY - castle.y;
-                if (Math.sqrt(dx * dx + dy * dy) < 35) {
-                    selectCastle(castle);
-                    hit = true;
+            const { wx, wy } = screenToWorld(e.clientX, e.clientY);
+            
+            let clicked = false;
+            for (const island of islands) {
+                if (island.isClicked(wx, wy)) {
+                    selectIsland(island);
+                    clicked = true;
                     break;
                 }
             }
-            if (!hit) closeCastlePanel();
+
+            if (!clicked) closePanel();
         });
 
-        canvas.addEventListener('mousemove', (e) => {
+        canvas.addEventListener('mousemove', e => {
             if (isDragging) {
                 camera.x += e.clientX - lastMousePos.x;
                 camera.y += e.clientY - lastMousePos.y;
@@ -391,155 +418,220 @@
             }
         });
 
-        canvas.addEventListener('mouseup', () => isDragging = false);
+        window.addEventListener('mouseup', () => isDragging = false);
 
-        // Dokunmatik Etkinlikleri (Mobil Kaydırma)
-        canvas.addEventListener('touchstart', (e) => {
+        // Zoom (Masaüstü tekerlek)
+        window.addEventListener('wheel', e => {
+            e.preventDefault();
+            const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
+            const newZoom = Math.min(Math.max(camera.zoom * zoomFactor, 0.4), 2.5);
+            
+            // Mouse merkezli zoom
+            const mouseX = e.clientX;
+            const mouseY = e.clientY;
+            
+            camera.x = mouseX - (mouseX - camera.x) * (newZoom / camera.zoom);
+            camera.y = mouseY - (mouseY - camera.y) * (newZoom / camera.zoom);
+            camera.zoom = newZoom;
+        }, { passive: false });
+
+        // Mobil Dokunmatik (Kaydırma)
+        canvas.addEventListener('touchstart', e => {
             if (e.touches.length === 1) {
                 isDragging = true;
                 lastMousePos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-
-                const rect = canvas.getBoundingClientRect();
-                const worldX = ((e.touches[0].clientX - rect.left) - camera.x) / camera.zoom;
-                const worldY = ((e.touches[0].clientY - rect.top) - camera.y) / camera.zoom;
-
-                for (let castle of castles) {
-                    let dx = worldX - castle.x;
-                    let dy = worldY - castle.y;
-                    if (Math.sqrt(dx * dx + dy * dy) < 40) {
-                        selectCastle(castle);
-                        isDragging = false;
-                        return;
+                
+                const { wx, wy } = screenToWorld(e.touches[0].clientX, e.touches[0].clientY);
+                for (const island of islands) {
+                    if (island.isClicked(wx, wy)) {
+                        selectIsland(island);
+                        isDragging = false; // panel açılması için kaydırmayı durdur
+                        break;
                     }
                 }
+            } else if (e.touches.length === 2) {
+                isDragging = false;
+                initialPinchDistance = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
             }
         }, { passive: true });
 
-        canvas.addEventListener('touchmove', (e) => {
+        canvas.addEventListener('touchmove', e => {
             if (isDragging && e.touches.length === 1) {
                 camera.x += e.touches[0].clientX - lastMousePos.x;
                 camera.y += e.touches[0].clientY - lastMousePos.y;
                 lastMousePos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            } else if (e.touches.length === 2 && initialPinchDistance) {
+                const currentDist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+                const factor = currentDist / initialPinchDistance;
+                camera.zoom = Math.min(Math.max(camera.zoom * (factor * 0.05 + 0.95), 0.4), 2.5);
+                initialPinchDistance = currentDist;
             }
         }, { passive: true });
 
         canvas.addEventListener('touchend', () => {
             isDragging = false;
+            initialPinchDistance = null;
         });
 
-        function selectCastle(castle) {
-            selectedCastle = castle;
-            document.getElementById('castleName').innerText = castle.name;
-            document.getElementById('castleType').innerText = `${castle.owner.toUpperCase()} - Nüfus: ${Math.floor(castle.population)}`;
+        // Koordinat Dönüşümü
+        function screenToWorld(sx, sy) {
+            return {
+                wx: (sx - camera.x) / camera.zoom,
+                wy: (sy - camera.y) / camera.zoom
+            };
+        }
 
-            let grid = document.getElementById('actionGrid');
-            grid.innerHTML = '';
+        // --- Oyun Arayüzü ---
+        function selectIsland(island) {
+            selectedIsland = island;
+            document.getElementById('islandName').innerText = island.name;
+            const traitInfo = TRAITS[island.trait];
+            document.getElementById('islandTrait').innerText = traitInfo.name;
+            document.getElementById('traitDesc').innerText = traitInfo.desc;
+            document.getElementById('islandOwner').innerText = OWNERS[island.owner].label;
+            document.getElementById('islandGarrison').innerText = island.garrison;
 
-            if (castle.owner === 'ally') {
-                grid.innerHTML += `<button class="btn" onclick="trainUnit('infantry')">Piyade Bas</button>`;
-                grid.innerHTML += `<button class="btn" onclick="trainUnit('cavalry')">Süvari Bas</button>`;
+            updateButtons();
+            document.getElementById('islandPanel').style.display = 'flex';
+        }
+
+        function closePanel() {
+            document.getElementById('islandPanel').style.display = 'none';
+            selectedIsland = null;
+        }
+
+        function updateButtons() {
+            const btnContainer = document.getElementById('actionButtons');
+            btnContainer.innerHTML = '';
+
+            if (!selectedIsland) return;
+
+            // Kendi adan ise asker basma/gönderme
+            if (selectedIsland.owner === 'ALLY') {
+                const trainBtn = document.createElement('button');
+                trainBtn.className = 'btn';
+                trainBtn.innerText = 'Asker Bas (50 Altın)';
+                trainBtn.disabled = resources.gold < 50 || selectedIsland.garrison >= selectedIsland.maxGarrison;
+                trainBtn.onclick = () => {
+                    if (resources.gold >= 50) {
+                        resources.gold -= 50;
+                        selectedIsland.garrison += 20;
+                        updateHUD();
+                        selectIsland(selectedIsland);
+                    }
+                };
+                btnContainer.appendChild(trainBtn);
             }
 
-            roads.forEach(r => {
-                if (r.startCastle === castle || r.endCastle === castle) {
-                    let target = r.startCastle === castle ? r.endCastle : r.startCastle;
-                    grid.innerHTML += `<button class="btn" onclick="sendUnitTo(${target.id})">${target.owner === 'ally' ? 'Takviye' : 'Saldır'}: ${target.name}</button>`;
+            // Fetih/Saldırı butonları (Diğer adalara)
+            islands.forEach(otherIsland => {
+                if (otherIsland.id !== selectedIsland.id) {
+                    const attackBtn = document.createElement('button');
+                    attackBtn.className = 'btn';
+                    const actionName = otherIsland.owner === 'ALLY' ? 'Takviye' : 'Saldır';
+                    attackBtn.innerText = `${actionName}: ${otherIsland.name}`;
+                    attackBtn.disabled = selectedIsland.garrison < 20 || selectedIsland.owner !== 'ALLY';
+                    attackBtn.onclick = () => {
+                        sendTroops(selectedIsland, otherIsland);
+                    };
+                    btnContainer.appendChild(attackBtn);
                 }
             });
-
-            document.getElementById('castlePanel').style.display = 'flex';
         }
 
-        function closeCastlePanel() {
-            document.getElementById('castlePanel').style.display = 'none';
-            selectedCastle = null;
+        function sendTroops(from, to) {
+            if (from.garrison < 20) return;
+            from.garrison -= 20;
+            troops.push(new Troop(from.owner, from, to));
+            closePanel();
         }
 
-        function trainUnit(type) {
-            if (!selectedCastle) return;
-            let cost = type === 'infantry' ? 50 : 100;
-            if (resources.gold >= cost) {
-                resources.gold -= cost;
-                selectedCastle.population += 5;
-                updateResources();
-                selectCastle(selectedCastle);
-            }
-        }
-
-        function sendUnitTo(targetId) {
-            if (!selectedCastle) return;
-            let target = castles.find(c => c.id === targetId);
-            if (target) {
-                units.push(new Unit('ally', selectedCastle, target, 'infantry'));
-                closeCastlePanel();
-            }
-        }
-
-        function updateResources() {
-            document.getElementById('gold').innerText = Math.floor(resources.gold);
-            document.getElementById('wood').innerText = Math.floor(resources.wood);
-            document.getElementById('iron').innerText = Math.floor(resources.iron);
-            document.getElementById('population').innerText = Math.floor(resources.population);
-            document.getElementById('max-population').innerText = resources.maxPopulation;
-
-            castles.forEach(c => {
-                if (c.owner !== 'ally' && c.population < c.maxPopulation) c.population += 0.02 * gameSpeed;
+        function updateHUD() {
+            document.getElementById('res-gold').innerText = resources.gold;
+            document.getElementById('res-troops').innerText = resources.troops;
+            
+            let power = 0;
+            islands.forEach(i => {
+                if (i.owner === 'ALLY') power += i.garrison;
             });
+            document.getElementById('res-power').innerText = power;
         }
 
-        function setGameSpeed(speed) {
-            gameSpeed = speed;
-            document.querySelectorAll('.time-btn').forEach(btn => btn.classList.remove('active'));
-            event.target.classList.add('active');
-        }
+        // --- AI (Yapay Zeka) ---
+        let aiTimer = 0;
+        function updateAI(dt) {
+            aiTimer += dt;
+            if (aiTimer > 4) { // Her 4 saniyede bir karar al
+                aiTimer = 0;
 
-        function drawGrid() {
-            ctx.strokeStyle = '#1e293b';
-            ctx.lineWidth = 1;
-            let size = 50;
-            for (let x = camera.x % size; x < canvas.width; x += size) {
-                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+                islands.forEach(island => {
+                    if (island.owner === 'ENEMY' && island.garrison > 30) {
+                        // En yakın düşman veya tarafsız adayı bul
+                        let bestTarget = null;
+                        let minDist = Infinity;
+
+                        islands.forEach(target => {
+                            if (target.owner !== 'ENEMY') {
+                                const dist = Math.hypot(target.x - island.x, target.y - island.y);
+                                if (dist < minDist) {
+                                    minDist = dist;
+                                    bestTarget = target;
+                                }
+                            }
+                        });
+
+                        if (bestTarget) {
+                            island.garrison -= 20;
+                            troops.push(new Troop('ENEMY', island, bestTarget));
+                        }
+                    }
+                });
             }
-            for (let y = camera.y % size; y < canvas.height; y += size) {
-                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
-            }
         }
 
-        function loop() {
+        // --- Ana Döngü ---
+        let lastTime = 0;
+        function gameLoop(timestamp) {
+            const dt = (timestamp - lastTime) / 1000;
+            lastTime = timestamp;
+
+            // Mantıksal Güncellemeler
+            islands.forEach(i => i.update(dt));
+            updateAI(dt);
+            
+            for (let i = troops.length - 1; i >= 0; i--) {
+                if (!troops[i].update(dt)) {
+                    troops.splice(i, 1);
+                }
+            }
+
+            updateHUD();
+
+            // Çizim İşlemleri
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            drawGrid();
 
             ctx.save();
             ctx.translate(camera.x, camera.y);
             ctx.scale(camera.zoom, camera.zoom);
 
-            roads.forEach(r => r.draw(ctx));
-            castles.forEach(c => { c.update(); c.draw(ctx); });
-
-            for (let i = units.length - 1; i >= 0; i--) {
-                if (!units[i].update()) units.splice(i, 1);
-                else units[i].draw(ctx);
-            }
+            islands.forEach(i => i.draw(ctx));
+            troops.forEach(t => t.draw(ctx));
 
             ctx.restore();
 
-            gameTime += gameSpeed;
-            if (gameTime % 200 < gameSpeed) {
-                resources.gold += 10;
-                updateResources();
-            }
-
-            requestAnimationFrame(loop);
+            requestAnimationFrame(gameLoop);
         }
 
-        initGame();
-        loop();
+        window.addEventListener('resize', resizeCanvas);
+        init();
 
-        window.addEventListener('resize', () => {
-            const map = document.querySelector('.map-wrap');
-            canvas.width = map.clientWidth;
-            canvas.height = map.clientHeight;
-        });
     </script>
 </body>
 </html>
+
