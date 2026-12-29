@@ -29,9 +29,9 @@ canvas{display:block;width:100%;height:100%}
 const W=60,H=44,HEX=30;           // harita boyutu ve altıgen yarıçapı
 const SPEED=0.6;                   // yürüyüş hızı (kare/sn). Düşür = daha yavaş
 const TICK=1000;
-const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
 let cam={x:0,y:0,z:1};
-function resize(){cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio}
+function resize(){const d=Math.min(devicePixelRatio,2);cv.width=innerWidth*d;cv.height=innerHeight*d}
 addEventListener('resize',resize);resize();
 
 // ---------- HARİTA ----------
@@ -176,22 +176,37 @@ function hexPath(x,y,s){
   }
   ctx.closePath();
 }
+// Harita bir kere önceden çiziliyor, sonra sadece resim olarak gösteriliyor
+const MAPW=Math.ceil(HEX*Math.sqrt(3)*(W+1)),MAPH=Math.ceil(HEX*1.5*(H+1));
+const mapScale=0.5;
+const mapCv=document.createElement('canvas');
+mapCv.width=Math.ceil(MAPW*mapScale);mapCv.height=Math.ceil(MAPH*mapScale);
+(function buildMap(){
+  const g=mapCv.getContext('2d');
+  g.fillStyle='#2a7fc4';g.fillRect(0,0,mapCv.width,mapCv.height);
+  g.scale(mapScale,mapScale);
+  for(let r=0;r<H;r++)for(let q=0;q<W;q++){
+    const p=pos(q,r),t=tiles[r][q];
+    g.beginPath();
+    for(let i=0;i<6;i++){
+      const a=Math.PI/180*(60*i-30);
+      const px=p.x+HEX*Math.cos(a),py=p.y+HEX*Math.sin(a);
+      i?g.lineTo(px,py):g.moveTo(px,py);
+    }
+    g.closePath();
+    g.fillStyle=colors[t];g.fill();
+    g.strokeStyle='rgba(0,0,0,.12)';g.stroke();
+    if(t==='mountain'){g.fillStyle='#555';g.beginPath();g.moveTo(p.x-12,p.y+8);g.lineTo(p.x,p.y-12);g.lineTo(p.x+12,p.y+8);g.fill()}
+    if(t==='forest'){g.fillStyle='#1f5f22';g.beginPath();g.arc(p.x,p.y,8,0,7);g.fill()}
+  }
+})();
 function draw(){
-  const dpr=devicePixelRatio;
+  const dpr=Math.min(devicePixelRatio,2);
   ctx.setTransform(1,0,0,1,0,0);
   ctx.fillStyle='#2a7fc4';ctx.fillRect(0,0,cv.width,cv.height);
   ctx.setTransform(cam.z*dpr,0,0,cam.z*dpr,-cam.x*cam.z*dpr,-cam.y*cam.z*dpr);
   const vw=cv.width/dpr/cam.z,vh=cv.height/dpr/cam.z;
-  for(let r=0;r<H;r++)for(let q=0;q<W;q++){
-    const p=pos(q,r);
-    if(p.x<cam.x-HEX*2||p.x>cam.x+vw+HEX*2||p.y<cam.y-HEX*2||p.y>cam.y+vh+HEX*2)continue;
-    const t=tiles[r][q];
-    hexPath(p.x,p.y,HEX);
-    ctx.fillStyle=colors[t];ctx.fill();
-    ctx.strokeStyle='rgba(0,0,0,.12)';ctx.stroke();
-    if(t==='mountain'){ctx.fillStyle='#555';ctx.beginPath();ctx.moveTo(p.x-12,p.y+8);ctx.lineTo(p.x,p.y-12);ctx.lineTo(p.x+12,p.y+8);ctx.fill()}
-    if(t==='forest'){ctx.fillStyle='#1f5f22';ctx.beginPath();ctx.arc(p.x,p.y,8,0,7);ctx.fill()}
-  }
+  ctx.drawImage(mapCv,0,0,MAPW,MAPH);
   // yollar (seçili ordular)
   armies.forEach(a=>{
     ctx.strokeStyle=a.owner==='me'?'rgba(255,255,255,.7)':'rgba(255,80,80,.7)';
