@@ -2,32 +2,35 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Osmanlı</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#2a7fc4;font-family:sans-serif;touch-action:none;user-select:none}
-canvas{display:block;width:100%;height:100%}
-#top{position:fixed;z-index:10;top:calc(env(safe-area-inset-top, 0px) + 28px);flex-wrap:wrap;left:0;right:0;display:flex;gap:4px;padding:6px;align-items:center;pointer-events:none}
-.pill{background:rgba(20,24,48,.88);color:#fff;font-weight:bold;font-size:15px;padding:4px 8px;border-radius:12px;white-space:nowrap}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#2a7fc4;font-family:sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+body{position:fixed;top:0;left:0;right:0;bottom:0;height:auto;display:flex;flex-direction:column}
+canvas{display:block;width:100%;flex:1;min-height:0}
+#top{flex:none;display:flex;flex-wrap:wrap;gap:4px;align-items:center;background:#141830;padding:calc(env(safe-area-inset-top, 0px) + 8px) 6px 8px}
+.pill{background:#252b52;color:#fff;font-weight:bold;font-size:15px;padding:6px 8px;border-radius:12px;white-space:nowrap}
 .pill small{font-size:10px;color:#8fe38f;margin-left:4px}
-#gemBtn{margin-left:auto;color:#7fdcff;pointer-events:auto}
-#msg{position:fixed;z-index:11;top:110px;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;background:rgba(0,0,0,.75);color:#fff;padding:6px 12px;border-radius:12px;font-size:14px;display:none}
-#shop{position:fixed;z-index:11;top:110px;right:8px;width:230px;display:none;flex-direction:column;gap:8px;background:rgba(20,24,48,.95);padding:10px;border-radius:12px}
+#gemBtn{margin-left:auto;color:#7fdcff;border:2px solid #7fdcff;cursor:pointer}
+#msg{position:fixed;z-index:11;top:calc(env(safe-area-inset-top, 0px) + 96px);left:50%;transform:translateX(-50%);width:max-content;max-width:92%;background:rgba(0,0,0,.75);color:#fff;padding:6px 12px;border-radius:12px;font-size:14px;display:none}
+#shop{position:fixed;z-index:11;top:calc(env(safe-area-inset-top, 0px) + 96px);right:8px;width:230px;display:none;flex-direction:column;gap:8px;background:rgba(20,24,48,.95);padding:10px;border-radius:12px}
 #shop button{background:#e9a923;border:3px solid #5a3a0a;border-radius:10px;padding:8px;font-weight:bold;color:#3a2300}
 </style>
 </head>
 <body>
 <script>onerror=(m,s,l)=>document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;bottom:0;left:0;right:0;background:#fff;color:red;padding:10px;z-index:99">Hata, satır '+l+': '+m+'</div>')</script>
+<div id="top"><div class="pill">🪙 <span id="gold">500</span><small id="inc"></small></div><div class="pill">⚔️ <span id="army">0</span></div><div class="pill">⭐ Sv <span id="lvl">1</span><small id="xpb"></small></div><div class="pill" id="gemBtn">💎 <span id="gem">5</span> Dükkan</div></div>
 <canvas id="c"></canvas>
-<div id="top"><div class="pill">🪙 <span id="gold">0</span><small id="inc"></small></div><div class="pill">⚔️ <span id="army">0</span></div><div class="pill">⭐ Sv <span id="lvl">1</span><small id="xpb"></small></div><div class="pill" id="gemBtn">💎 <span id="gem">5</span> Dükkan</div></div>
 <div id="msg"></div><div id="shop"></div>
 <script>
 const W=90,H=66,HEX=30,SPEED=0.3;
 const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d');
 let cam={x:0,y:0,z:1},dpr=1;
-function resize(){dpr=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*dpr;cv.height=innerHeight*dpr}
-addEventListener('resize',resize);resize();
+function resize(){dpr=Math.min(devicePixelRatio||1,2);cv.width=cv.clientWidth*dpr;cv.height=cv.clientHeight*dpr}
+addEventListener('resize',resize);
+if(window.ResizeObserver)new ResizeObserver(resize).observe(cv);
+resize();
 
 // OYUNCU
 let gold=500,gems=5,xp=0,level=1,selected=null,pending=null,armies=[],upBoxes=[],dlgBoxes=[];
@@ -181,7 +184,7 @@ function draw(){
 function drawDialog(){
   dlgBoxes=[];if(!pending)return;
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  const sw=innerWidth,sh=innerHeight,bw=Math.min(sw-24,340),bx=(sw-bw)/2,by=(sh-250)/2,w=(bw-70)/4;
+  const sw=cv.clientWidth,sh=cv.clientHeight,bw=Math.min(sw-24,340),bx=(sw-bw)/2,by=(sh-250)/2,w=(bw-70)/4;
   ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,sw,sh);box(bx,by,bw,250,'#1b2142','#ffd700');ctx.textAlign='center';
   txt(pending.target.name+' kalesine asker gönder',sw/2,by+38,17,'#fff');txt('Elinde '+Math.floor(pending.from.troops)+' asker var',sw/2,by+64,15,'#cfd6ff');
   [25,50,75,100].forEach((v,i)=>{const x=bx+20+i*(w+10),y=by+84;box(x,y,w,78,'#e9a923','#5a3a0a');txt('%'+v,x+w/2,y+36,20,'#3a2300');txt(Math.floor(pending.from.troops*v/100),x+w/2,y+62,16,'#3a2300');dlgBoxes.push({v,x,y,w,h:78})});
@@ -193,18 +196,19 @@ function hud(){
   $('gem').textContent=gems;$('lvl').textContent=level;$('xpb').textContent=Math.floor(xp)+'/'+xpNeed(level);
 }
 
-// DOKUNMA
+// DOKUNMA (koordinatlar tuvale göre)
 const touches=new Map();let drag=false,start=null,pinch=0;
+const local=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
 const world=(x,y)=>({x:x/cam.z+cam.x,y:y/cam.z+cam.y});
 function zoom(x,y,f){const b=world(x,y);cam.z=Math.max(.25,Math.min(3,cam.z*f));cam.x=b.x-x/cam.z;cam.y=b.y-y/cam.z}
 const gap=()=>{const [a,b]=[...touches.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y),x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
-cv.addEventListener('pointerdown',e=>{touches.set(e.pointerId,{x:e.clientX,y:e.clientY});start={x:e.clientX,y:e.clientY};drag=touches.size>1;if(touches.size===2)pinch=gap().d});
-cv.addEventListener('pointermove',e=>{const t=touches.get(e.pointerId);if(!t)return;const dx=e.clientX-t.x,dy=e.clientY-t.y;touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(touches.size===1){if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>8)drag=true;cam.x-=dx/cam.z;cam.y-=dy/cam.z}
+cv.addEventListener('pointerdown',e=>{const l=local(e);touches.set(e.pointerId,l);start=l;drag=touches.size>1;if(touches.size===2)pinch=gap().d});
+cv.addEventListener('pointermove',e=>{const t=touches.get(e.pointerId);if(!t)return;const l=local(e),dx=l.x-t.x,dy=l.y-t.y;touches.set(e.pointerId,l);
+  if(touches.size===1){if(Math.hypot(l.x-start.x,l.y-start.y)>8)drag=true;cam.x-=dx/cam.z;cam.y-=dy/cam.z}
   else if(touches.size===2){const g=gap();if(pinch)zoom(g.x,g.y,g.d/pinch);pinch=g.d}});
-cv.addEventListener('pointerup',e=>{const one=touches.size===1;touches.delete(e.pointerId);if(one&&!drag)tap(e.clientX,e.clientY)});
+cv.addEventListener('pointerup',e=>{const one=touches.size===1;touches.delete(e.pointerId);if(one&&!drag){const l=local(e);tap(l.x,l.y)}});
 cv.addEventListener('pointercancel',e=>touches.delete(e.pointerId));
-cv.addEventListener('wheel',e=>{e.preventDefault();zoom(e.clientX,e.clientY,e.deltaY<0?1.1:.9)},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();const l=local(e);zoom(l.x,l.y,e.deltaY<0?1.1:.9)},{passive:false});
 function tap(x,y){
   const inside=(b,p)=>p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;
   $('shop').style.display='none';
@@ -220,7 +224,7 @@ function tap(x,y){
 }
 
 // BAŞLAT
-const p0=pos(me.q,me.r);cam.x=p0.x-innerWidth/2;cam.y=p0.y-innerHeight/2;
+const p0=pos(me.q,me.r);cam.x=p0.x-cv.clientWidth/2;cam.y=p0.y-cv.clientHeight/2;
 let last=performance.now();
 function loop(now){const dt=Math.max(0,Math.min(100,now-last));last=now;step(dt);hud();draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
