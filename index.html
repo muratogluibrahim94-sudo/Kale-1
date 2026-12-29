@@ -77,6 +77,12 @@ function neutral(q,r){const c=addCastle(q,r,'neutral',names[ni++%names.length]);
 [[3,30],[22,30],[8,18],[8,42],[18,18],[18,42],[24,24],[24,36],[13,14],[13,46],[28,30],[20,12],[20,48]].forEach(a=>neutral(a[0],a[1]));
 // Uzak kaleler
 for(let r=8;r<H-6;r+=7){for(let q=30;q<W-6;q+=8){neutral(q+(r%2?3:0),r)}}
+// Iki yapay zeka dusman krallik: Kirmizi ve Mor
+const foeR=addCastle(70,20,'red','Kızıl Kale');foeR.main=true;foeR.troops=250;
+const foeP=addCastle(70,50,'purple','Mor Kale');foeP.main=true;foeP.troops=250;
+// Her birinin yaninda birkac baslangic kalesi
+[[64,16],[76,18],[66,24],[74,26]].forEach(a=>{const c=addCastle(a[0],a[1],'red','Kızıl '+(ni++));c.troops=40});
+[[64,46],[76,48],[66,54],[74,56]].forEach(a=>{const c=addCastle(a[0],a[1],'purple','Mor '+(ni++));c.troops=40});
 // Ileride eklenecek esyalar: sadece ana kaleye ozel guclendirme
 const items={hat:null,boots:null,sword:null};
 let gold=500;
@@ -87,6 +93,8 @@ let armies=[];
 // ---------- GELİŞTİRME ----------
 function cost(c,k){return Math.floor(100*Math.pow(1.6,c.lv[k]))}
 function goldRate(){let s=0;castles.forEach(c=>{if(c.owner==='me')s+=2+c.lv.gold*3});return s}
+const foeGold={red:300,purple:300};
+function foeRate(o){let s=0;castles.forEach(c=>{if(c.owner===o)s+=2+c.lv.gold*3});return s}
 function upgrade(k){
   const c=selected;if(!c||c.owner!=='me')return;
   const p=cost(c,k);if(gold<p){toast('Yetersiz altın');return}
@@ -135,10 +143,13 @@ function arrive(a){
   if(!t)return;
   if(t.main&&a.owner!=='me')return; // ana kale asla saldirilamaz
   if(t.owner===a.owner){t.troops+=a.n;return}
+  if(t.main){return} // hicbir ana kale fethedilemez
   const defPower=t.troops*(1+t.lv.def*0.25);
   if(a.n>defPower){
     t.troops=Math.ceil((a.n-defPower)/(1+t.lv.def*0.25));
-    t.owner=a.owner;toast(t.name+' fethedildi!');
+    t.owner=a.owner;
+    if(a.owner==='me')toast(t.name+' fethedildi!');
+    else if(t.prevOwner==='me'||true)toast(t.name+' düşman eline geçti');
   }else{
     t.troops=Math.max(1,Math.ceil((defPower-a.n)/(1+t.lv.def*0.25)));
     if(a.owner==='me')toast('Saldırı başarısız, '+t.name+' dayandı');
@@ -152,7 +163,7 @@ function step(dt){
   gold+=goldRate()*dt/1000;
   // asker üretimi
   castles.forEach(c=>{
-    if(c.owner!=='me')return; // tarafsiz kaleler uretmez
+    if(c.owner==='neutral')return; // tarafsiz kaleler uretmez
     const rate=0.5*(1+c.lv.troop*0.4);
     c.troops+=rate*dt/1000;
   });
@@ -164,20 +175,41 @@ function step(dt){
   armies=armies.filter(a=>{
     if(a.i>=a.path.length){arrive(a);return false}return true;
   });
-  // tarafsiz kaleler saldirmaz, yapay zeka kapali
+  // dusman krallik altini
+  foeGold.red+=foeRate('red')*dt/1000;foeGold.purple+=foeRate('purple')*dt/1000;
+  acc+=dt;
+  if(acc>6000){acc=0;['red','purple'].forEach(aiThink)}
 }
-function aiMove(){
-  const en=castles.filter(c=>c.owner==='enemy'&&c.troops>60);
-  if(!en.length)return;
-  const from=en[Math.floor(Math.random()*en.length)];
+// Dusman yapay zeka: ayni kurallarla altin kazanir, yukseltir, kale fetheder
+function aiThink(o){
+  const mine=castles.filter(c=>c.owner===o);
+  if(!mine.length)return;
+  // 1) yukseltme al: en ucuz yukseltmeyi sec
+  const keys=['gold','troop','def'];
+  let bestUp=null;
+  mine.forEach(c=>keys.forEach(k=>{
+    const p=cost(c,k);
+    if(!bestUp||p<bestUp.p)bestUp={c,k,p};
+  }));
+  if(bestUp&&foeGold[o]>=bestUp.p&&Math.random()<0.7){foeGold[o]-=bestUp.p;bestUp.c.lv[bestUp.k]++}
+  // 2) saldir: yeterli askeri olan kaleden en yakin hedefe
+  const from=mine.filter(c=>c.troops>50).sort((a,b)=>b.troops-a.troops)[0];
+  if(!from)return;
   let best=null,bd=1e9;
-  castles.forEach(c=>{if(c.owner!=='enemy'&&!c.main){
-    const d=Math.hypot(c.q-from.q,c.r-from.r);if(d<bd){bd=d;best=c}}});
-  return;
-  const n=Math.floor(from.troops*0.6);
+  castles.forEach(c=>{
+    if(c.owner===o||c.main&&c.owner==='me')return; // oyuncunun ana kalesine saldirma
+    if(c.main)return; // hicbir ana kaleye saldirma
+    const d=Math.hypot(c.q-from.q,c.r-from.r);
+    // zayif ve yakin hedefleri tercih et
+    const score=d+c.troops*0.05;
+    if(score<bd){bd=score;best=c}
+  });
+  if(!best)return;
+  const n=Math.floor(from.troops*0.7);
+  if(n<=best.troops*(1+best.lv.def*0.25))return; // kazanamazsa gitme
   const p=path(from,best);if(!p)return;
   from.troops-=n;
-  armies.push({owner:'enemy',n,path:p,i:0,t:0,target:best,from});
+  armies.push({owner:o,n,path:p,i:0,t:0,target:best,from});
 }
 
 // ---------- ÇİZİM ----------
@@ -224,7 +256,7 @@ function draw(){
   ctx.drawImage(mapCv,0,0,MAPW,MAPH);
   // yollar (seçili ordular)
   armies.forEach(a=>{
-    ctx.strokeStyle=a.owner==='me'?'rgba(255,255,255,.7)':'rgba(255,80,80,.7)';
+    ctx.strokeStyle={me:'rgba(255,255,255,.7)',red:'rgba(255,80,80,.7)',purple:'rgba(200,120,255,.7)'}[a.owner];
     ctx.lineWidth=3;ctx.setLineDash([6,6]);ctx.beginPath();
     const s=pos(a.from.q,a.from.r);ctx.moveTo(s.x,s.y);
     a.path.forEach(pp=>{const q=pos(pp[0],pp[1]);ctx.lineTo(q.x,q.y)});
@@ -234,7 +266,8 @@ function draw(){
   castles.forEach(c=>{
     const p=pos(c.q,c.r),mine=c.owner==='me';
     hexPath(p.x,p.y,HEX*1.05);
-    ctx.fillStyle=mine?'#2c5fd8':'#7b7f87';ctx.fill();
+    const OC={me:'#2c5fd8',red:'#c0392b',purple:'#7d3fa8',neutral:'#7b7f87'},FC={me:'#3b7bff',red:'#ff4a3a',purple:'#c77dff',neutral:'#c9ccd2'};
+    ctx.fillStyle=OC[c.owner];ctx.fill();
     ctx.lineWidth=c===selected?6:3;ctx.strokeStyle=c===selected?'#ffd700':'#fff';ctx.stroke();
     // kule govdesi
     ctx.fillStyle='#e8e8e8';ctx.fillRect(p.x-16,p.y-10,32,26);
@@ -243,7 +276,7 @@ function draw(){
     ctx.fillStyle='#4a3520';ctx.fillRect(p.x-5,p.y+2,10,14);
     // bayrak
     ctx.fillStyle='#4a3520';ctx.fillRect(p.x-1,p.y-36,3,20);
-    ctx.fillStyle=mine?'#3b7bff':'#c9ccd2';
+    ctx.fillStyle=FC[c.owner];
     ctx.beginPath();ctx.moveTo(p.x+2,p.y-36);ctx.lineTo(p.x+20,p.y-30);ctx.lineTo(p.x+2,p.y-24);ctx.fill();
     if(c.main){ctx.fillStyle='#ffd700';ctx.font='bold 16px sans-serif';ctx.textAlign='center';ctx.fillText('★',p.x,p.y-40)}
     // asker sayisi rozeti
@@ -283,7 +316,7 @@ function draw(){
     const p1=pos(cur[0],cur[1]),p2=pos(nxt[0],nxt[1]);
     const x=p1.x+(p2.x-p1.x)*a.t,y=p1.y+(p2.y-p1.y)*a.t;
     ctx.beginPath();ctx.arc(x,y,11,0,7);
-    ctx.fillStyle=a.owner==='me'?'#1a3fa0':'#8e1b10';ctx.fill();
+    ctx.fillStyle={me:'#1a3fa0',red:'#8e1b10',purple:'#5a2680'}[a.owner];ctx.fill();
     ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
     ctx.fillStyle='#fff';ctx.font='bold 10px sans-serif';ctx.textAlign='center';
     ctx.fillText(a.n,x,y+4);
