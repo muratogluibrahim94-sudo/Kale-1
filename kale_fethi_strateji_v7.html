@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Kale Fethi Strateji v7 (Gelişmiş Kale Seçimi)</title>
+<style>
+  :root {
+    --bg-dark: #141b24;
+    --panel-bg: rgba(15, 23, 34, 0.84);
+    --panel-border: rgba(255, 255, 255, 0.16);
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+    --accent: #38bdf8;
+    --gold: #facc15;
+    --green: #4ade80;
+    --danger: #f87171;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: var(--bg-dark); color: var(--text-main);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    user-select: none; -webkit-user-select: none;
+  }
+  .app-shell {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    width: 100%; height: 100%; min-height: 100vh; min-height: 100dvh; overflow: hidden;
+  }
+  .top-bar {
+    flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
+    gap: clamp(8px, 1.2vw, 16px); padding: clamp(8px, 1vw, 14px) clamp(10px, 1.4vw, 20px);
+    background: rgba(11, 17, 26, 0.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--panel-border); z-index: 10; font-size: clamp(13px, 1.35vw, 17px);
+  }
+  .stat-group {
+    display: flex; align-items: center; gap: clamp(8px, 1vw, 14px);
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+  }
+  .stat-group::-webkit-scrollbar { display: none; }
+  .pill {
+    display: inline-flex; align-items: center; gap: clamp(5px, 0.6vw, 8px);
+    padding: clamp(5px, 0.65vw, 9px) clamp(10px, 1.15vw, 16px);
+    border-radius: 999px; background: rgba(255,255,255,0.09);
+    border: 1px solid rgba(255,255,255,0.13); white-space: nowrap; font-weight: 700;
+  }
+  .pill small { font-size: 0.86em; opacity: 0.9; }
+  .pill.gold { color: var(--gold); }
+  .pill.castles { color: var(--accent); }
+  .pill.army { color: var(--green); }
+  .top-actions { display: flex; align-items: center; gap: clamp(6px, 0.8vw, 10px); flex: 0 0 auto; }
+  .icon-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: clamp(34px, 3vw, 44px); min-height: clamp(34px, 3vw, 44px);
+    background: rgba(255,255,255,0.12); color: var(--text-main);
+    border: 1px solid var(--panel-border); border-radius: 10px;
+    padding: clamp(5px, 0.6vw, 8px) clamp(9px, 1vw, 14px);
+    font-size: clamp(14px, 1.5vw, 19px); cursor: pointer; font-weight: 700;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .icon-btn:hover:not(:disabled) { background: rgba(255,255,255,0.22); }
+  .icon-btn:active:not(:disabled) { transform: scale(0.95); }
+  .icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .viewport {
+    position: relative; flex: 1 1 auto; min-height: 0; min-width: 0;
+    width: 100%; height: 100%; overflow: hidden; background: #1f3322;
+  }
+  #gameCanvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  #gameCanvas:active { cursor: grabbing; }
+  #gameCanvas.targeting { cursor: crosshair; }
+  .minimap-wrap {
+    position: absolute; top: clamp(8px, 1.2vw, 16px); right: clamp(8px, 1.2vw, 16px);
+    width: clamp(150px, 18vw, 255px); height: clamp(88px, 10.6vw, 150px);
+    border-radius: 12px; overflow: hidden; background: rgba(10, 15, 22, 0.78);
+    border: 1.5px solid rgba(255,255,255,0.28); backdrop-filter: blur(5px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.48); z-index: 5;
+  }
+  #minimap { display: block; width: 100%; height: 100%; touch-action: none; }
+  .target-banner {
+    position: absolute; top: clamp(10px, 1.5vw, 18px); left: 50%; transform: translateX(-50%);
+    background: rgba(14, 116, 144, 0.94); color: #fff;
+    padding: 8px 14px; border-radius: 999px; font-size: clamp(12.5px, 1.25vw, 15px);
+    font-weight: 700; border: 1.5px solid rgba(125, 211, 252, 0.75);
+    display: none; align-items: center; gap: 10px; z-index: 7; white-space: nowrap;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+  }
+  .target-banner.show { display: inline-flex; }
+  .target-banner button {
+    background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4);
+    color: #fff; border-radius: 999px; padding: 3px 10px; font-size: 0.9em;
+    font-weight: 700; cursor: pointer;
+  }
+  .toast {
+    position: absolute; bottom: clamp(10px, 1.5vw, 18px); left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 34, 0.92); color: #fff;
+    padding: clamp(7px, 0.8vw, 11px) clamp(14px, 1.6vw, 22px);
+    border-radius: 999px; font-size: clamp(12.5px, 1.25vw, 16px); font-weight: 600;
+    border: 1px solid rgba(255,255,255,0.2); pointer-events: none;
+    opacity: 0; transition: opacity 0.25s ease; z-index: 6; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+  .control-dock {
+    flex: 0 0 auto; background: var(--panel-bg); backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--panel-border);
+    padding: clamp(8px, 1vw, 13px) clamp(10px, 1.4vw, 20px) calc(clamp(8px, 1vw, 13px) + env(safe-area-inset-bottom, 0px));
+    display: flex; flex-direction: column; gap: clamp(6px, 0.8vw, 10px); z-index: 10;
+  }
+  .control-dock.collapsed .dock-body { display: none; }
+  .dock-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: clamp(13px, 1.3vw, 16.5px);
+  }
+  .dock-title {
+    font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 6px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .dock-nav { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+  .dock-body {
+    display: flex; align-items: center; gap: clamp(6px, 0.9vw, 12px);
+    overflow-x: auto; scrollbar-width: none; padding-bottom: 2px;
+  }
+  .dock-body::-webkit-scrollbar { display: none; }
+  .btn {
+    flex: 0 0 auto; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.1);
+    color: var(--text-main); border-radius: 10px;
+    padding: clamp(8px, 0.9vw, 12px) clamp(12px, 1.3vw, 18px);
+    font-size: clamp(12.5px, 1.25vw, 16px); font-weight: 600; cursor: pointer;
+    white-space: nowrap; transition: background 0.15s, transform 0.1s;
+  }
+  .btn:hover:not(:disabled) { background: rgba(255,255,255,0.18); }
+  .btn:active:not(:disabled) { transform: scale(0.95); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.primary { background: rgba(56, 189, 248, 0.28); border-color: rgba(56, 189, 248, 0.58); color: #e0f2fe; }
+  .btn.primary.active { background: rgba(56, 189, 248, 0.6); border-color: #bae6fd; box-shadow: 0 0 12px rgba(56,189,248,0.45); }
+  .btn.gold { background: rgba(250, 204, 21, 0.22); border-color: rgba(250, 204, 21, 0.52); color: #fef08a; }
+  .btn.danger { background: rgba(248, 113, 113, 0.22); border-color: rgba(248, 113, 113, 0.52); color: #fecaca; }
+  .hint { font-size: clamp(11.5px, 1.1vw, 14px); color: var(--text-muted); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-bar">
+    <div class="stat-group">
+      <div class="pill gold">🪙 <span id="goldVal">250</span> <small id="goldRate">(+10/sn)</small></div>
+      <div class="pill castles">🏰 <span id="castleVal">1</span>/<span id="totalCastles">0</span></div>
+      <div class="pill army">⚔️ <span id="armyVal">28</span></div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btnZoomOut" title="Uzaklaştır">−</button>
+      <button class="icon-btn" id="btnZoomIn" title="Yakınlaştır">+</button>
+      <button class="icon-btn" id="btnCenter" title="Ana Kaleye Odaklan">🎯</button>
+    </div>
+  </header>
+
+  <main class="viewport" id="viewport">
+    <canvas id="gameCanvas"></canvas>
+    <div class="minimap-wrap">
+      <canvas id="minimap"></canvas>
+    </div>
+    <div class="target-banner" id="targetBanner">
+      <span id="targetBannerText">🚩 Hedef kaleye dokun...</span>
+      <button id="btnCancelTarget">İptal</button>
+    </div>
+    <div class="toast" id="toast"></div>
+  </main>
+
+  <footer class="control-dock" id="controlDock">
+    <div class="dock-header">
+      <div class="dock-title" id="selectedInfo">Bir kale seçin • Sürükleyerek haritada gezinin</div>
+      <div class="dock-nav">
+        <button class="icon-btn" id="btnPrevCastle" title="Önceki Kalem">◀</button>
+        <button class="icon-btn" id="btnNextCastle" title="Sonraki Kalem">▶</button>
+        <button class="icon-btn" id="btnToggleDock" title="Menüyü Küçült/Büyüt">▾</button>
+      </div>
+    </div>
+    <div class="dock-body" id="dockBody">
+      <button class="btn gold" id="btnTrain1" disabled>🛡️ +1 Asker (15g)</button>
+      <button class="btn gold" id="btnTrain5" disabled>⚔️ +5 Asker (70g)</button>
+      <button class="btn primary" id="btnSendHalf" disabled>🚩 %50 Sefer</button>
+      <button class="btn primary" id="btnSendAll" disabled>🔥 %100 Sefer</button>
+      <button class="btn" id="btnUpgradeMine" disabled>⛏️ Maden Yükselt (80g)</button>
+      <button class="btn danger" id="btnDeselect" disabled>✕ Seçimi Temizle</button>
+      <span class="hint">İpucu: Herhangi bir kaleye dokunarak seç; asker göndermek için Sefer butonuna bas</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const WORLD_W = 17000;
+  const WORLD_H = 10000;
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const viewport = document.getElementById('viewport');
+  const minimap = document.getElementById('minimap');
+  const mctx = minimap.getContext('2d');
+
+  const elGold = document.getElementById('goldVal');
+  const elGoldRate = document.getElementById('goldRate');
+  const elCastles = document.getElementById('castleVal');
+  const elTotalCastles = document.getElementById('totalCastles');
+  const elArmy = document.getElementById('armyVal');
+  const elSelectedInfo = document.getElementById('selectedInfo');
+  const elDock = document.getElementById('controlDock');
+  const elToast = document.getElementById('toast');
+  const elTargetBanner = document.getElementById('targetBanner');
+  const elTargetBannerText = document.getElementById('targetBannerText');
+
+  const btnTrain1 = document.getElementById('btnTrain1');
+  const btnTrain5 = document.getElementById('btnTrain5');
+  const btnSendHalf = document.getElementById('btnSendHalf');
+  const btnSendAll = document.getElementById('btnSendAll');
+  const btnUpgradeMine = document.getElementById('btnUpgradeMine');
+  const btnDeselect = document.getElementById('btnDeselect');
+  const btnToggleDock = document.getElementById('btnToggleDock');
+  const btnPrevCastle = document.getElementById('btnPrevCastle');
+  const btnNextCastle = document.getElementById('btnNextCastle');
+  const btnCancelTarget = document.getElementById('btnCancelTarget');
+
+  const FACTION = { PLAYER: 'player', ENEMY: 'enemy', NEUTRAL: 'neutral' };
+  const FACTION_COLORS = {
+    player: { primary: '#2563eb', light: '#60a5fa', dark: '#1e3a8a', banner: '#38bdf8', glow: 'rgba(56,189,248,0.45)' },
+    enemy: { primary: '#dc2626', light: '#f87171', dark: '#7f1d1d', banner: '#ef4444', glow: 'rgba(248,113,113,0.45)' },
+    neutral: { primary: '#64748b', light: '#94a3b8', dark: '#334155', banner: '#cbd5e1', glow: 'rgba(148,163,184,0.3)' },
+  };
+
+  let gold = 250;
+  let castles = [];
+  let trees = [];
+  let rocks = [];
+  let squads = [];
+  let particles = [];
+  let selectedId = null;
+  let sendMode = false;
+  let sendRatio = 0.5;
+  let toastTimer = null;
+
+  const cam = { x: WORLD_W * 0.16, y: WORLD_H * 0.5, zoom: 0.78, minZoom: 0.16, maxZoom: 1.85, vx: 0, vy: 0 };
+
+  function showToast(msg) {
+    elToast.textContent = msg;
+    elToast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => elToast.classList.remove('show'), 2200);
+  }
+
+  function setSendMode(active, ratio = sendRatio) {
+    sendMode = active;
+    sendRatio = ratio;
+    canvas.classList.toggle('targeting', active);
+    elTargetBanner.classList.toggle('show', active);
+    btnSendHalf.classList.toggle('active', active && Math.abs(sendRatio - 0.5) < 0.01);
+    btnSendAll.classList.toggle('active', active && Math.abs(sendRatio - 1.0) < 0.01);
+    if (active) {
+      const sel = getSelectedCastle();
+      const pct = Math.round(sendRatio * 100);
+      elTargetBannerText.textContent = sel
+        ? `🚩 ${sel.name} (%${pct}) • Hedef kaleye dokun`
+        : '🚩 Hedef kaleye dokun...';
+    }
+  }
+
+  let initialZoomSet = false;
+  function getResponsiveZoom(w, h) {
+    const base = Math.min(w, h);
+    if (base <= 0) return 0.85;
+    return Math.max(0.55, Math.min(1.25, base / 620));
+  }
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, viewport.clientWidth || window.innerWidth);
+    const h = Math.max(1, viewport.clientHeight || window.innerHeight);
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!initialZoomSet && w > 50 && h > 50) {
+      cam.zoom = getResponsiveZoom(w, h);
+      initialZoomSet = true;
+    }
+    const mw = minimap.clientWidth || 150;
+    const mh = minimap.clientHeight || 88;
+    minimap.width = Math.max(1, Math.floor(mw * dpr));
+    minimap.height = Math.max(1, Math.floor(mh * dpr));
+    mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(viewport);
+  resize();
+
+  function rand(min, max) { return Math.random() * (max - min) + min; }
+  function dist(x1, y1, x2, y2) { return Math.hypot(x2 - x1, y2 - y1); }
+
+  function generateWorld() {
+    castles = []; trees = []; rocks = []; squads = []; particles = [];
+    const castleNames = [
+      'Gümüşhisar', 'Demirkale', 'Kızılburç', 'Aktaş', 'Bozkır', 'Yıldıztepe',
+      'Karaorman', 'Sancak', 'Şahin Yuvası', 'Altınvadi', 'Kuzeykapı', 'Güneyburç',
+      'Tuna Kalesi', 'Zümrüt', 'Ayaz', 'Buzul', 'Kartal', 'Kanyon',
+      'Gölhisar', 'Hisarönü', 'Dikenli', 'Uluçınar', 'Alaca', 'Kızılkaya',
+      'Çelikburç', 'Körfez', 'Buluttepe', 'Fırtına'
+    ];
+    castles.push({ id: 0, name: 'Gümüşhisar', x: 2400, y: 5000, faction: FACTION.PLAYER, troops: 28, mineLevel: 2, radius: 62, hitFlash: 0, aiTimer: 0, trainProgress: 0 });
+    castles.push({ id: 1, name: 'Demirkale', x: 14600, y: 5000, faction: FACTION.ENEMY, troops: 34, mineLevel: 2, radius: 62, hitFlash: 0, aiTimer: 4, trainProgress: 0 });
+    castles.push({ id: 2, name: 'Kızılburç', x: 13200, y: 2100, faction: FACTION.ENEMY, troops: 24, mineLevel: 1, radius: 54, hitFlash: 0, aiTimer: 6, trainProgress: 0 });
+    castles.push({ id: 3, name: 'Karaorman', x: 13400, y: 7900, faction: FACTION.ENEMY, troops: 24, mineLevel: 1, radius: 54, hitFlash: 0, aiTimer: 7, trainProgress: 0 });
+
+    let id = 4, tries = 0;
+    while (castles.length < 28 && tries < 4000) {
+      tries++;
+      const x = rand(900, WORLD_W - 900), y = rand(700, WORLD_H - 700);
+      let ok = true;
+      for (const c of castles) if (dist(x, y, c.x, c.y) < 1250) { ok = false; break; }
+      if (!ok) continue;
+      castles.push({
+        id, name: castleNames[id % castleNames.length], x, y,
+        faction: FACTION.NEUTRAL, troops: Math.floor(rand(8, 26)),
+        mineLevel: Math.random() < 0.35 ? 2 : 1, radius: Math.random() < 0.3 ? 58 : 48,
+        hitFlash: 0, aiTimer: rand(3, 8), trainProgress: 0
+      });
+      id++;
+    }
+    for (let i = 0; i < 2800; i++) {
+      const x = rand(150, WORLD_W - 150), y = rand(150, WORLD_H - 150);
+      let clear = true;
+      for (const c of castles) if (dist(x, y, c.x, c.y) < c.radius + 135) { clear = false; break; }
+      if (!clear) continue;
+      trees.push({ x, y, size: rand(18, 38), hue: Math.floor(rand(105, 138)), shade: rand(22, 34), type: Math.random() < 0.45 ? 'pine' : 'oak', phase: rand(0, Math.PI * 2) });
+    }
+    for (let i = 0; i < 1100; i++) {
+      const x = rand(150, WORLD_W - 150), y = rand(150, WORLD_H - 150);
+      let clear = true;
+      for (const c of castles) if (dist(x, y, c.x, c.y) < c.radius + 115) { clear = false; break; }
+      if (!clear) continue;
+      rocks.push({ x, y, r: rand(10, 26), rot: rand(0, Math.PI), hasGold: Math.random() < 0.14 });
+    }
+    elTotalCastles.textContent = castles.length;
+    selectedId = 0;
+    cam.x = castles[0].x; cam.y = castles[0].y;
+    setSendMode(false);
+    updateUI();
+  }
+
+  function screenToWorld(sx, sy) {
+    const w = viewport.clientWidth, h = viewport.clientHeight;
+    return { x: (sx - w / 2) / cam.zoom + cam.x, y: (sy - h / 2) / cam.zoom + cam.y };
+  }
+  function clampCamera() {
+    cam.x = Math.max(0, Math.min(WORLD_W, cam.x));
+    cam.y = Math.max(0, Math.min(WORLD_H, cam.y));
+  }
+  function getSelectedCastle() { return castles.find(c => c.id === selectedId) || null; }
+
+  // Geliştirilmiş dokunma/seçim: uzak yakınlaştırmada bile rahatça tıklanabilen minimum ekran yarıçapı ve en yakın kaleyi seçme
+  function getCastleAt(wx, wy) {
+    const effZoom = Math.max(0.16, cam.zoom);
+    let best = null;
+    let bestDist = Infinity;
+    for (const c of castles) {
+      const hitRadius = Math.max(c.radius + 26, 44 / effZoom);
+      const d = dist(wx, wy, c.x, c.y);
+      if (d <= hitRadius && d < bestDist) {
+        best = c;
+        bestDist = d;
+      }
+    }
+    return best;
+  }
+
+  function cyclePlayerCastle(dir) {
+    const mine = castles.filter(c => c.faction === FACTION.PLAYER);
+    if (mine.length === 0) return;
+    setSendMode(false);
+    const idx = mine.findIndex(c => c.id === selectedId);
+    const nextIdx = idx === -1 ? 0 : (idx + dir + mine.length) % mine.length;
+    const target = mine[nextIdx];
+    selectedId = target.id;
+    cam.x = target.x; cam.y = target.y;
+    cam.vx = 0; cam.vy = 0;
+    clampCamera();
+    updateUI();
+    showToast(`🏰 ${target.name} seçildi`);
+  }
+
+  function sendSquad(from, to, ratio) {
+    if (!from || !to || from.id === to.id) return;
+    const count = Math.floor(from.troops * ratio);
+    if (count < 1) { showToast('Gönderilecek yeterli asker yok!'); return; }
+    from.troops -= count;
+    const angle = Math.atan2(to.y - from.y, to.x - from.x);
+    const visualCount = Math.min(12, Math.max(3, Math.ceil(count / 4)));
+    const members = [];
+    for (let i = 0; i < visualCount; i++) {
+      const row = Math.floor(i / 3), col = (i % 3) - 1;
+      members.push({ offX: -row * 16 + rand(-3, 3), offY: col * 14 + rand(-3, 3), phase: rand(0, Math.PI * 2), stride: rand(0.9, 1.12) });
+    }
+    squads.push({
+      fromId: from.id, toId: to.id, faction: from.faction, troops: count,
+      x: from.x + Math.cos(angle) * (from.radius + 10), y: from.y + Math.sin(angle) * (from.radius + 10),
+      tx: to.x, ty: to.y, speed: 145, angle, walkTime: 0, dustTimer: 0, members
+    });
+    updateUI();
+  }
+
+  // Dokunmatik ve fare kontrolleri
+  const activePointers = new Map();
+  let isDragging = false, dragMoved = 0, lastTapPos = null, lastPinchDist = null, lastMoveTime = 0;
+  const DRAG_THRESHOLD = 12;
+
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    cam.vx = 0; cam.vy = 0;
+    if (activePointers.size === 1) {
+      isDragging = true; dragMoved = 0;
+      lastTapPos = { x: e.clientX, y: e.clientY };
+      lastMoveTime = performance.now();
+    } else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      lastPinchDist = dist(pts[0].x, pts[0].y, pts[1].x, pts[1].y);
+    }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!activePointers.has(e.pointerId)) return;
+    const prev = activePointers.get(e.pointerId);
+    const curr = { x: e.clientX, y: e.clientY };
+    activePointers.set(e.pointerId, curr);
+    if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      const newDist = dist(pts[0].x, pts[0].y, pts[1].x, pts[1].y);
+      if (lastPinchDist && lastPinchDist > 10) {
+        const factor = newDist / lastPinchDist;
+        const midX = (pts[0].x + pts[1].x) / 2, midY = (pts[0].y + pts[1].y) / 2;
+        const rect = canvas.getBoundingClientRect();
+        const before = screenToWorld(midX - rect.left, midY - rect.top);
+        cam.zoom = Math.max(cam.minZoom, Math.min(cam.maxZoom, cam.zoom * factor));
+        const after = screenToWorld(midX - rect.left, midY - rect.top);
+        cam.x += before.x - after.x; cam.y += before.y - after.y;
+        clampCamera();
+      }
+      lastPinchDist = newDist;
+      dragMoved = DRAG_THRESHOLD + 5;
+      return;
+    }
+    if (activePointers.size === 1 && isDragging) {
+      const dx = curr.x - prev.x, dy = curr.y - prev.y;
+      dragMoved += Math.hypot(dx, dy);
+      const dt = Math.max(8, performance.now() - lastMoveTime);
+      lastMoveTime = performance.now();
+      cam.x -= dx / cam.zoom; cam.y -= dy / cam.zoom;
+      cam.vx = (-dx / cam.zoom) * (16 / dt) * 0.9;
+      cam.vy = (-dy / cam.zoom) * (16 / dt) * 0.9;
+      clampCamera();
+    }
+  });
+  function endPointer(e) {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) lastPinchDist = null;
+    if (activePointers.size === 0 && isDragging) {
+      isDragging = false;
+      if (dragMoved < DRAG_THRESHOLD && lastTapPos) {
+        const rect = canvas.getBoundingClientRect();
+        const worldPos = screenToWorld(lastTapPos.x - rect.left, lastTapPos.y - rect.top);
+        handleTap(worldPos.x, worldPos.y);
+      }
+      lastTapPos = null;
+    }
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    const before = screenToWorld(sx, sy);
+    const factor = e.deltaY < 0 ? 1.14 : 0.88;
+    cam.zoom = Math.max(cam.minZoom, Math.min(cam.maxZoom, cam.zoom * factor));
+    const after = screenToWorld(sx, sy);
+    cam.x += before.x - after.x; cam.y += before.y - after.y;
+    clampCamera();
+  }, { passive: false });
+
+  let minimapDragging = false;
+  function jumpMinimap(e) {
+    const rect = minimap.getBoundingClientRect();
+    const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    cam.x = px * WORLD_W; cam.y = py * WORLD_H;
+    cam.vx = 0; cam.vy = 0;
+    clampCamera();
+  }
+  minimap.addEventListener('pointerdown', (e) => { minimapDragging = true; minimap.setPointerCapture(e.pointerId); jumpMinimap(e); });
+  minimap.addEventListener('pointermove', (e) => { if (minimapDragging) jumpMinimap(e); });
+  minimap.addEventListener('pointerup', () => minimapDragging = false);
+  minimap.addEventListener('pointercancel', () => minimapDragging = false);
+
+  // YENİ KALE SEÇİMİ: Varsayılan dokunma her zaman kaleyi seçer. Asker gönderimi sadece Sefer modunda yapılır.
+  function handleTap(wx, wy) {
+    const clicked = getCastleAt(wx, wy);
+    const selected = getSelectedCastle();
+
+    if (!clicked) {
+      if (sendMode) {
+        setSendMode(false);
+        showToast('Sefer modu iptal edildi');
+      } else {
+        selectedId = null;
+        updateUI();
+      }
+      return;
+    }
+
+    if (sendMode && selected && selected.faction === FACTION.PLAYER) {
+      if (clicked.id === selected.id) {
+        setSendMode(false);
+        showToast('Aynı kaleye sefer yapılamaz');
+        return;
+      }
+      sendSquad(selected, clicked, sendRatio);
+      showToast(`${selected.name} → ${clicked.name} yönüne asker gönderildi!`);
+      setSendMode(false);
+      return;
+    }
+
+    selectedId = clicked.id;
+    setSendMode(false);
+    updateUI();
+  }
+
+  const keys = new Set();
+  window.addEventListener('keydown', (e) => keys.add(e.key.toLowerCase()));
+  window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+
+  btnTrain1.addEventListener('click', () => {
+    const c = getSelectedCastle();
+    if (!c || c.faction !== FACTION.PLAYER) return;
+    if (gold < 15) return showToast('Yetersiz altın! (15g gerekli)');
+    gold -= 15; c.troops += 1; updateUI();
+  });
+  btnTrain5.addEventListener('click', () => {
+    const c = getSelectedCastle();
+    if (!c || c.faction !== FACTION.PLAYER) return;
+    if (gold < 70) return showToast('Yetersiz altın! (70g gerekli)');
+    gold -= 70; c.troops += 5; updateUI();
+  });
+  btnSendHalf.addEventListener('click', () => {
+    const c = getSelectedCastle();
+    if (!c || c.faction !== FACTION.PLAYER) return;
+    setSendMode(!(sendMode && Math.abs(sendRatio - 0.5) < 0.01), 0.5);
+  });
+  btnSendAll.addEventListener('click', () => {
+    const c = getSelectedCastle();
+    if (!c || c.faction !== FACTION.PLAYER) return;
+    setSendMode(!(sendMode && Math.abs(sendRatio - 1.0) < 0.01), 1.0);
+  });
+  btnCancelTarget.addEventListener('click', () => setSendMode(false));
+  btnUpgradeMine.addEventListener('click', () => {
+    const c = getSelectedCastle();
+    if (!c || c.faction !== FACTION.PLAYER) return;
+    const cost = 80 * c.mineLevel;
+    if (gold < cost) return showToast(`Yetersiz altın! (${cost}g gerekli)`);
+    gold -= cost; c.mineLevel += 1;
+    showToast(`${c.name} madeni Seviye ${c.mineLevel} oldu!`);
+    updateUI();
+  });
+  btnDeselect.addEventListener('click', () => { setSendMode(false); selectedId = null; updateUI(); });
+  btnPrevCastle.addEventListener('click', () => cyclePlayerCastle(-1));
+  btnNextCastle.addEventListener('click', () => cyclePlayerCastle(1));
+  btnToggleDock.addEventListener('click', () => {
+    const collapsed = elDock.classList.toggle('collapsed');
+    btnToggleDock.textContent = collapsed ? '▴' : '▾';
+  });
+  document.getElementById('btnZoomIn').addEventListener('click', () => { cam.zoom = Math.min(cam.maxZoom, cam.zoom * 1.25); });
+  document.getElementById('btnZoomOut').addEventListener('click', () => { cam.zoom = Math.max(cam.minZoom, cam.zoom * 0.8); });
+  document.getElementById('btnCenter').addEventListener('click', () => {
+    const home = castles.find(c => c.faction === FACTION.PLAYER);
+    if (home) { setSendMode(false); cam.x = home.x; cam.y = home.y; cam.zoom = 0.82; selectedId = home.id; updateUI(); }
+  });
+
+  function updateUI() {
+    let playerCastles = 0, totalArmy = 0, goldPerSec = 0;
+    for (const c of castles) {
+      if (c.faction === FACTION.PLAYER) {
+        playerCastles++; totalArmy += c.troops; goldPerSec += 4 + c.mineLevel * 3;
+      }
+    }
+    for (const s of squads) if (s.faction === FACTION.PLAYER) totalArmy += s.troops;
+    elGold.textContent = Math.floor(gold);
+    elGoldRate.textContent = `(+${goldPerSec}/sn)`;
+    elCastles.textContent = playerCastles;
+    elArmy.textContent = totalArmy;
+    btnPrevCastle.disabled = playerCastles < 2;
+    btnNextCastle.disabled = playerCastles < 2;
+
+    const sel = getSelectedCastle();
+    if (!sel) {
+      elSelectedInfo.textContent = 'Bir kale seçin • Sürükleyerek haritada gezinin';
+      btnTrain1.disabled = btnTrain5.disabled = btnSendHalf.disabled = btnSendAll.disabled = btnUpgradeMine.disabled = btnDeselect.disabled = true;
+      return;
+    }
+    btnDeselect.disabled = false;
+    const label = sel.faction === FACTION.PLAYER ? '🟦' : sel.faction === FACTION.ENEMY ? '🟥' : '⬜';
+    const role = sel.faction === FACTION.PLAYER ? 'Müttefik' : sel.faction === FACTION.ENEMY ? 'Düşman' : 'Tarafsız';
+    elSelectedInfo.textContent = `${label} ${sel.name} (${role}) • Asker: ${Math.floor(sel.troops)} • Maden Sv.${sel.mineLevel}`;
+    const isMine = sel.faction === FACTION.PLAYER;
+    btnTrain1.disabled = !isMine; btnTrain5.disabled = !isMine;
+    btnSendHalf.disabled = !isMine; btnSendAll.disabled = !isMine;
+    btnUpgradeMine.disabled = !isMine;
+    btnUpgradeMine.textContent = `⛏️ Maden Sv.${sel.mineLevel + 1} (${80 * sel.mineLevel}g)`;
+  }
+
+  function drawCastle(c, time) {
+    const pal = FACTION_COLORS[c.faction];
+    const r = c.radius;
+    const isSelected = c.id === selectedId;
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    if (isSelected) {
+      const pulse = 1 + Math.sin(time * 4.5) * 0.05;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, (r + 22) * pulse, 0, Math.PI * 2);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([12, 8]);
+      ctx.lineDashOffset = -time * 28;
+      ctx.stroke();
+      ctx.restore();
+    } else if (sendMode && c.id !== selectedId) {
+      const pulse = 1 + Math.sin(time * 6) * 0.07;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, (r + 20) * pulse, 0, Math.PI * 2);
+      ctx.strokeStyle = c.faction === FACTION.PLAYER ? '#4ade80' : '#facc15';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([8, 6]);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.ellipse(0, 12, r * 1.18, r * 0.96, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 6, r * 1.12, r * 0.88, 0, 0, Math.PI * 2); ctx.fillStyle = '#3d4f3f'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#263329'; ctx.stroke();
+
+    const wallW = r * 1.15, wallH = r * 0.72;
+    ctx.fillStyle = c.hitFlash > 0 ? '#fde68a' : '#cbd5e1';
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(-wallW / 2, -wallH / 2, wallW, wallH, 8); ctx.fill(); ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(51,65,85,0.35)'; ctx.lineWidth = 1.2;
+    for (let gy = -wallH / 2 + 10; gy < wallH / 2 - 4; gy += 11) {
+      ctx.beginPath(); ctx.moveTo(-wallW / 2 + 4, gy); ctx.lineTo(wallW / 2 - 4, gy); ctx.stroke();
+    }
+    ctx.fillStyle = '#451a03';
+    ctx.beginPath(); ctx.arc(0, wallH / 2 - 14, 11, Math.PI, 0); ctx.lineTo(11, wallH / 2); ctx.lineTo(-11, wallH / 2); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.8; ctx.stroke();
+
+    const corners = [[-wallW / 2, -wallH / 2], [wallW / 2, -wallH / 2], [-wallW / 2, wallH / 2 - 4], [wallW / 2, wallH / 2 - 4]];
+    for (const [cx, cy] of corners) {
+      ctx.fillStyle = '#94a3b8'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = pal.dark; ctx.beginPath(); ctx.arc(cx, cy - 2, 9.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = pal.primary; ctx.beginPath(); ctx.arc(cx - 1.5, cy - 3.5, 6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(-22, -38, 44, 48, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#94a3b8';
+    for (let bx = -20; bx <= 14; bx += 11) { ctx.fillRect(bx, -45, 7, 9); ctx.strokeRect(bx, -45, 7, 9); }
+    ctx.fillStyle = c.faction === FACTION.PLAYER ? '#fef08a' : '#fca5a5';
+    ctx.fillRect(-10, -24, 5, 9); ctx.fillRect(5, -24, 5, 9);
+
+    const poleX = 0, poleTopY = -74;
+    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(poleX, -42); ctx.lineTo(poleX, poleTopY); ctx.stroke();
+    const wave = Math.sin(time * 5 + c.id) * 4;
+    ctx.fillStyle = pal.banner;
+    ctx.beginPath(); ctx.moveTo(poleX, poleTopY);
+    ctx.quadraticCurveTo(poleX + 16, poleTopY + 5 + wave, poleX + 30, poleTopY + 2 - wave * 0.6);
+    ctx.lineTo(poleX + 24, poleTopY + 11 - wave * 0.3);
+    ctx.lineTo(poleX + 30, poleTopY + 18 + wave * 0.5);
+    ctx.quadraticCurveTo(poleX + 14, poleTopY + 21 - wave * 0.5, poleX, poleTopY + 17);
+    ctx.closePath(); ctx.fill();
+
+    if (c.mineLevel >= 1) {
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.roundRect(r * 0.55, r * 0.25, 34, 20, 6); ctx.fill();
+      ctx.fillStyle = '#facc15'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(`⛏${c.mineLevel}`, r * 0.55 + 17, r * 0.25 + 10.5);
+    }
+    const badgeY = r * 0.72;
+    ctx.fillStyle = pal.primary; ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(-24, badgeY - 14, 48, 28, 12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(Math.floor(c.troops), 0, badgeY);
+
+    ctx.font = '700 13px system-ui'; ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillText(c.name, 1, -r - 21);
+    ctx.fillStyle = '#f8fafc'; ctx.fillText(c.name, 0, -r - 22);
+    ctx.restore();
+  }
+
+  function drawSquad(s) {
+    const pal = FACTION_COLORS[s.faction];
+    const cos = Math.cos(s.angle), sin = Math.sin(s.angle);
+    const facingRight = cos >= 0;
+    for (const m of s.members) {
+      const mx = s.x + m.offX * cos - m.offY * sin;
+      const my = s.y + m.offX * sin + m.offY * cos;
+      const cyc = s.walkTime * 11 * m.stride + m.phase;
+      const bob = Math.abs(Math.sin(cyc)) * 3.8;
+      const legSwing = Math.sin(cyc) * 5.2;
+      const capeWave = Math.sin(cyc * 0.8 + 1) * 3.5;
+      ctx.save(); ctx.translate(mx, my);
+      if (!facingRight) ctx.scale(-1, 1);
+      ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.beginPath(); ctx.ellipse(0, 7, 7, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = pal.banner; ctx.beginPath(); ctx.moveTo(-2, -6 - bob);
+      ctx.quadraticCurveTo(-11, -1 - bob + capeWave, -13, 4 - bob + capeWave * 0.5);
+      ctx.lineTo(-4, 2 - bob); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-1, 1 - bob); ctx.lineTo(-1 + legSwing, 7);
+      ctx.moveTo(1, 1 - bob); ctx.lineTo(1 - legSwing, 7); ctx.stroke();
+      ctx.fillStyle = pal.primary; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(-4.5, -8 - bob, 9, 11, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = pal.dark; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.ellipse(4.5, -2 - bob, 3.5, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(-1, -1 - bob); ctx.lineTo(12, -13 - bob); ctx.stroke();
+      ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.moveTo(14, -15 - bob); ctx.lineTo(10, -13 - bob); ctx.lineTo(12, -10 - bob); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(0, -12 - bob, 4.3, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = pal.banner; ctx.beginPath(); ctx.ellipse(-2, -16 - bob, 3.5, 1.8, -0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    ctx.save(); ctx.translate(s.x, s.y - 30);
+    ctx.fillStyle = 'rgba(15,23,34,0.85)'; ctx.strokeStyle = pal.banner; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.roundRect(-18, -11, 36, 20, 9); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(Math.ceil(s.troops), 0, -1); ctx.restore();
+  }
+
+  let lastTs = performance.now(), goldTick = 0;
+  function update(dt) {
+    const panSpd = (850 / cam.zoom) * dt;
+    if (keys.has('w') || keys.has('arrowup')) cam.y -= panSpd;
+    if (keys.has('s') || keys.has('arrowdown')) cam.y += panSpd;
+    if (keys.has('a') || keys.has('arrowleft')) cam.x -= panSpd;
+    if (keys.has('d') || keys.has('arrowright')) cam.x += panSpd;
+    if (!isDragging && (Math.abs(cam.vx) > 0.2 || Math.abs(cam.vy) > 0.2)) {
+      cam.x += cam.vx; cam.y += cam.vy;
+      cam.vx *= Math.pow(0.88, dt * 60); cam.vy *= Math.pow(0.88, dt * 60);
+    }
+    clampCamera();
+
+    goldTick += dt;
+    if (goldTick >= 1) {
+      goldTick -= 1;
+      for (const c of castles) if (c.faction === FACTION.PLAYER) gold += 4 + c.mineLevel * 3;
+      updateUI();
+    }
+    for (const c of castles) {
+      if (c.hitFlash > 0) c.hitFlash = Math.max(0, c.hitFlash - dt * 3);
+      if (c.faction === FACTION.ENEMY) {
+        c.trainProgress += dt * (0.28 + c.mineLevel * 0.08);
+        if (c.trainProgress >= 1) { c.trainProgress = 0; c.troops += 1; }
+        c.aiTimer -= dt;
+        if (c.aiTimer <= 0 && c.troops >= 16) {
+          c.aiTimer = rand(5.5, 11);
+          let target = null, best = Infinity;
+          for (const other of castles) {
+            if (other.id === c.id || other.faction === FACTION.ENEMY) continue;
+            const d = dist(c.x, c.y, other.x, other.y);
+            if (d < best) { best = d; target = other; }
+          }
+          if (target) sendSquad(c, target, 0.55);
+        }
+      }
+    }
+    for (let i = squads.length - 1; i >= 0; i--) {
+      const s = squads[i];
+      const target = castles.find(c => c.id === s.toId);
+      if (!target) { squads.splice(i, 1); continue; }
+      const dx = target.x - s.x, dy = target.y - s.y, d = Math.hypot(dx, dy);
+      s.angle = Math.atan2(dy, dx); s.walkTime += dt;
+      s.dustTimer -= dt;
+      if (s.dustTimer <= 0) {
+        s.dustTimer = 0.09;
+        particles.push({ x: s.x - Math.cos(s.angle) * 14 + rand(-8, 8), y: s.y - Math.sin(s.angle) * 14 + rand(-8, 8), vx: rand(-12, 12), vy: rand(-12, 12), life: 0.45, maxLife: 0.45, r: rand(3, 6.5), color: 'rgba(214,211,209,0.5)' });
+      }
+      if (d <= target.radius + 14) {
+        if (target.faction === s.faction) target.troops += s.troops;
+        else {
+          target.troops -= s.troops; target.hitFlash = 1;
+          for (let p = 0; p < 8; p++) particles.push({ x: target.x + rand(-20, 20), y: target.y + rand(-20, 20), vx: rand(-70, 70), vy: rand(-70, 70), life: 0.35, maxLife: 0.35, r: rand(3, 6), color: FACTION_COLORS[s.faction].banner });
+          if (target.troops < 0) {
+            target.faction = s.faction; target.troops = Math.abs(target.troops);
+            if (s.faction === FACTION.PLAYER) showToast(`🎉 ${target.name} fethedildi!`);
+          }
+        }
+        squads.splice(i, 1); updateUI();
+      } else {
+        s.x += (dx / d) * s.speed * dt; s.y += (dy / d) * s.speed * dt;
+      }
+    }
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i]; p.life -= dt;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt;
+    }
+  }
+
+  function render(time) {
+    const w = viewport.clientWidth, h = viewport.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+    ctx.save(); ctx.translate(w / 2, h / 2); ctx.scale(cam.zoom, cam.zoom); ctx.translate(-cam.x, -cam.y);
+    const pad = 160;
+    const minX = cam.x - w / (2 * cam.zoom) - pad, maxX = cam.x + w / (2 * cam.zoom) + pad;
+    const minY = cam.y - h / (2 * cam.zoom) - pad, maxY = cam.y + h / (2 * cam.zoom) + pad;
+    ctx.fillStyle = '#2c4a32'; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+    const grid = 400; ctx.strokeStyle = 'rgba(255,255,255,0.035)'; ctx.lineWidth = 2;
+    const gx0 = Math.max(0, Math.floor(minX / grid) * grid), gx1 = Math.min(WORLD_W, maxX);
+    const gy0 = Math.max(0, Math.floor(minY / grid) * grid), gy1 = Math.min(WORLD_H, maxY);
+    ctx.beginPath();
+    for (let x = gx0; x <= gx1; x += grid) { ctx.moveTo(x, gy0); ctx.lineTo(x, gy1); }
+    for (let y = gy0; y <= gy1; y += grid) { ctx.moveTo(gx0, y); ctx.lineTo(gx1, y); }
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(248,113,113,0.55)'; ctx.lineWidth = 14; ctx.strokeRect(0, 0, WORLD_W, WORLD_H);
+    for (const r of rocks) {
+      if (r.x < minX || r.x > maxX || r.y < minY || r.y > maxY) continue;
+      ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.rot);
+      ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.ellipse(0, 0, r.r, r.r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+      if (r.hasGold) { ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(r.r * 0.2, -r.r * 0.1, r.r * 0.28, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    }
+    for (const t of trees) {
+      if (t.x < minX || t.x > maxX || t.y < minY || t.y > maxY) continue;
+      ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(t.x + 5, t.y + 8, t.size * 0.75, t.size * 0.48, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `hsl(${t.hue}, 42%, ${t.shade}%)`; ctx.beginPath(); ctx.arc(t.x, t.y, t.size * 0.72, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `hsl(${t.hue}, 48%, ${t.shade + 10}%)`; ctx.beginPath(); ctx.arc(t.x - t.size * 0.18, t.y - t.size * 0.18, t.size * 0.45, 0, Math.PI * 2); ctx.fill();
+    }
+    for (const p of particles) { ctx.globalAlpha = Math.max(0, p.life / p.maxLife); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    for (const c of castles) {
+      if (c.x < minX - 100 || c.x > maxX + 100 || c.y < minY - 100 || c.y > maxY + 100) continue;
+      drawCastle(c, time);
+    }
+    for (const s of squads) drawSquad(s);
+    ctx.restore();
+    renderMinimap();
+  }
+
+  function renderMinimap() {
+    const mw = minimap.clientWidth || 140, mh = minimap.clientHeight || 82;
+    mctx.clearRect(0, 0, mw, mh); mctx.fillStyle = 'rgba(20,35,24,0.9)'; mctx.fillRect(0, 0, mw, mh);
+    const sx = mw / WORLD_W, sy = mh / WORLD_H;
+    for (const c of castles) {
+      mctx.fillStyle = FACTION_COLORS[c.faction].banner;
+      mctx.beginPath(); mctx.arc(c.x * sx, c.y * sy, c.id === selectedId ? 4.5 : 3.2, 0, Math.PI * 2); mctx.fill();
+    }
+    for (const s of squads) { mctx.fillStyle = '#fef08a'; mctx.fillRect(s.x * sx - 1.5, s.y * sy - 1.5, 3, 3); }
+    const vw = (viewport.clientWidth / cam.zoom) * sx, vh = (viewport.clientHeight / cam.zoom) * sy;
+    mctx.strokeStyle = '#ffffff'; mctx.lineWidth = 1.5; mctx.strokeRect(cam.x * sx - vw / 2, cam.y * sy - vh / 2, vw, vh);
+  }
+
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000); lastTs = ts;
+    update(dt); render(ts / 1000); requestAnimationFrame(loop);
+  }
+  generateWorld();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
