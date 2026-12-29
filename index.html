@@ -1,66 +1,662 @@
-const GRID_SIZE = 5;
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Dawn of Tides: Kale Fethi</title>
+    <style>
+        :root {
+            --bg: #0b1929;
+            --panel: rgba(13, 27, 42, 0.94);
+            --border: rgba(148, 163, 184, 0.25);
+            --gold: #f59e0b;
+            --ally: #3b82f6;
+            --enemy: #ef4444;
+            --enemy2: #a855f7;
+            --neutral: #64748b;
+        }
 
-const UNITS = {
-  vanguard: { hp: 120, range: 1, damage: 35, move: 2 },
-  ranger:   { hp: 80,  range: 3, damage: 28, move: 2 },
-  warden:   { hp: 150, range: 1, damage: 20, move: 1 },
-};
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
 
-function distance(a, b) {
-  return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-}
+        #gameCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: block;
+        }
 
-function createGameState() {
-  return {
-    turn: 1,
-    activeTeam: "P1",
-    board: [
-      { id: "u1", team: "P1", type: "vanguard", x: 1, y: 0, hp: UNITS.vanguard.hp, moved: false, acted: false },
-      { id: "u2", team: "P1", type: "ranger",   x: 2, y: 0, hp: UNITS.ranger.hp,   moved: false, acted: false },
-      { id: "e1", team: "P2", type: "warden",   x: 2, y: 4, hp: UNITS.warden.hp,   moved: false, acted: false },
-      { id: "e2", team: "P2", type: "ranger",   x: 3, y: 4, hp: UNITS.ranger.hp,   moved: false, acted: false },
-    ],
-  };
-}
+        .hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+            z-index: 10;
+        }
 
-function moveUnit(state, unitId, targetX, targetY) {
-  const unit = state.board.find(u => u.id === unitId);
-  if (!unit || unit.team !== state.activeTeam || unit.moved) return { ok: false, reason: "invalid_unit" };
-  if (targetX < 0 || targetX >= GRID_SIZE || targetY < 0 || targetY >= GRID_SIZE) return { ok: false, reason: "out_of_bounds" };
-  if (state.board.some(u => u.x === targetX && u.y === targetY)) return { ok: false, reason: "occupied" };
+        .resource-bar {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            padding: 8px 16px;
+            border-radius: 8px;
+            display: flex;
+            gap: 15px;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            pointer-events: auto;
+        }
 
-  const spec = UNITS[unit.type];
-  if (distance(unit, { x: targetX, y: targetY }) > spec.move) return { ok: false, reason: "out_of_move_range" };
+        .resource-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
 
-  unit.x = targetX;
-  unit.y = targetY;
-  unit.moved = true;
-  return { ok: true, state };
-}
+        .resource-gold { color: var(--gold); }
+        .resource-wood { color: #d97706; }
+        .resource-iron { color: #94a3b8; }
+        .resource-population { color: #10b981; }
 
-function attackUnit(state, attackerId, targetId) {
-  const attacker = state.board.find(u => u.id === attackerId);
-  const target = state.board.find(u => u.id === targetId);
-  if (!attacker || !target || attacker.team !== state.activeTeam || attacker.acted) return { ok: false, reason: "invalid_attack" };
-  if (attacker.team === target.team) return { ok: false, reason: "friendly_fire" };
+        .castle-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--panel);
+            border: 1px solid var(--border);
+            padding: 20px;
+            border-radius: 12px;
+            color: white;
+            display: none;
+            flex-direction: column;
+            gap: 15px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
 
-  const spec = UNITS[attacker.type];
-  if (distance(attacker, target) > spec.range) return { ok: false, reason: "out_of_attack_range" };
+        .btn {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid var(--border);
+            color: white;
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+            font-weight: bold;
+        }
 
-  target.hp -= spec.damage;
-  attacker.acted = true;
-  if (target.hp <= 0) {
-    state.board = state.board.filter(u => u.id !== target.id);
-  }
-  return { ok: true, state };
-}
+        .btn:hover {
+            background: rgba(51, 65, 85, 0.9);
+            border-color: var(--gold);
+        }
 
-function endTurn(state) {
-  state.activeTeam = state.activeTeam === "P1" ? "P2" : "P1";
-  if (state.activeTeam === "P1") state.turn += 1;
-  state.board.forEach(u => {
-    u.moved = false;
-    u.acted = false;
-  });
-  return state;
-}
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .close-btn:hover { color: white; }
+
+        .minimap {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 150px;
+            height: 150px;
+            background: rgba(13, 27, 42, 0.85);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .time-control {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            padding: 5px 10px;
+            border-radius: 8px;
+            display: flex;
+            gap: 5px;
+            pointer-events: auto;
+        }
+
+        .time-btn {
+            background: none;
+            border: none;
+            color: white;
+            padding: 5px 10px;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        .time-btn.active {
+            background: var(--gold);
+            color: black;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="hud">
+        <div class="resource-bar">
+            <div class="resource-item resource-gold">Altın: <span id="gold">500</span></div>
+            <div class="resource-item resource-wood">Odun: <span id="wood">300</span></div>
+            <div class="resource-item resource-iron">Demir: <span id="iron">150</span></div>
+            <div class="resource-item resource-population">Nüfus: <span id="population">0</span>/<span id="max-population">50</span></div>
+        </div>
+
+        <div class="time-control">
+            <button class="time-btn active" onclick="setGameSpeed(1)">1x</button>
+            <button class="time-btn" onclick="setGameSpeed(2)">2x</button>
+            <button class="time-btn" onclick="setGameSpeed(5)">5x</button>
+        </div>
+    </div>
+
+    <div class="castle-panel" id="castlePanel">
+        <button class="close-btn" onclick="closeCastlePanel()">&times;</button>
+        <h2 id="castleName" style="margin: 0 0 5px 0;">Kale Adı</h2>
+        <p style="margin: 0; color: #94a3b8; font-size: 14px;" id="castleType">Müttefik Kale</p>
+        <hr style="border: 0; border-top: 1px solid var(--border); margin: 10px 0;">
+        <div class="btn-grid" id="actionGrid">
+            <!-- Dinamik olarak doldurulacak -->
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let camera = { x: 0, y: 0, zoom: 1 };
+        let isDragging = false;
+        let lastMousePos = { x: 0, y: 0 };
+
+        let resources = {
+            gold: 500,
+            wood: 300,
+            iron: 150,
+            population: 0,
+            maxPopulation: 50
+        };
+
+        const CASTLE_TYPES = {
+            ALLY: '#3b82f6',
+            ENEMY: '#ef4444',
+            NEUTRAL: '#64748b'
+        };
+
+        let castles = [];
+        let roads = [];
+        let islands = [];
+        let units = [];
+        let selectedCastle = null;
+        let gameTime = 0;
+        let gameSpeed = 1;
+
+        class Castle {
+            constructor(id, name, owner, x, y, type) {
+                this.id = id;
+                this.name = name;
+                this.owner = owner; // 'ally', 'enemy', 'neutral'
+                this.x = x;
+                this.y = y;
+                this.type = type;
+                this.population = 0;
+                this.maxPopulation = 100;
+                this.wallHealth = 1000;
+                this.maxWallHealth = 1000;
+                this.isUnderAttack = false;
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                // Kale Çevresi Alanı
+                ctx.beginPath();
+                ctx.arc(0, 0, 40, 0, Math.PI * 2);
+                ctx.fillStyle = CASTLE_TYPES[this.owner.toUpperCase()] + '22';
+                ctx.fill();
+
+                // Kale Surları (Dış Daire)
+                ctx.beginPath();
+                ctx.arc(0, 0, 30, 0, Math.PI * 2);
+                ctx.fillStyle = '#1e293b';
+                ctx.fill();
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = CASTLE_TYPES[this.owner.toUpperCase()];
+                ctx.stroke();
+
+                // Kale Kulesi (İç Kare)
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(-12, -12, 24, 24);
+                ctx.strokeRect(-12, -12, 24, 24);
+
+                // Bayrak
+                ctx.beginPath();
+                ctx.moveTo(0, -12);
+                ctx.lineTo(12, -22);
+                ctx.lineTo(0, -26);
+                ctx.closePath();
+                ctx.fillStyle = CASTLE_TYPES[this.owner.toUpperCase()];
+                ctx.fill();
+
+                // İsim
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'condensed 13px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(this.name, 0, 48);
+
+                ctx.restore();
+            }
+
+            update() {
+                if (this.owner === 'ally') {
+                    if (this.population < this.maxPopulation) {
+                        this.population += 0.05 * gameSpeed;
+                    }
+                }
+            }
+        }
+
+        class Road {
+            constructor(id, name, startCastle, endCastle) {
+                this.id = id;
+                this.name = name;
+                this.startCastle = startCastle;
+                this.endCastle = endCastle;
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(this.startCastle.x, this.startCastle.y);
+                ctx.lineTo(this.endCastle.x, this.endCastle.y);
+                ctx.strokeStyle = 'rgba(245, 158, 11, 0.4)';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([10, 5]);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        class Unit {
+            constructor(owner, fromCastle, toCastle, type) {
+                this.owner = owner;
+                this.fromCastle = fromCastle;
+                this.toCastle = toCastle;
+                this.type = type; // 'infantry', 'cavalry', 'catapult'
+                this.x = fromCastle.x;
+                this.y = fromCastle.y;
+                
+                const speedMultipliers = {
+                    'infantry': 0.8,
+                    'cavalry': 1.6,
+                    'catapult': 0.5
+                };
+                this.speed = 1.5 * (speedMultipliers[type] || 1);
+                
+                let dx = toCastle.x - fromCastle.x;
+                let dy = toCastle.y - fromCastle.y;
+                let distance = Math.sqrt(dx * dx + dy * dy);
+                this.vx = (dx / distance) * this.speed;
+                this.vy = (dy / distance) * this.speed;
+                
+                this.progress = 0;
+                this.distance = distance;
+            }
+
+            update() {
+                this.x += this.vx * gameSpeed;
+                this.y += this.vy * gameSpeed;
+
+                this.progress += this.speed * gameSpeed;
+
+                if (this.progress >= this.distance) {
+                    this.arrive();
+                    return false; // Birliğin silinmesi gerektiğini belirtir
+                }
+                return true;
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                // Birlik Göstergesi
+                ctx.beginPath();
+                ctx.arc(0, 0, 7, 0, Math.PI * 2);
+                ctx.fillStyle = CASTLE_TYPES[this.owner.toUpperCase()];
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.5;
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            arrive() {
+                if (this.toCastle.owner !== this.owner) {
+                    // Saldırı mantığı
+                    let damage = this.type === 'catapult' ? 100 : 25;
+                    this.toCastle.wallHealth -= damage;
+                    this.toCastle.isUnderAttack = true;
+
+                    if (this.toCastle.wallHealth <= 0) {
+                        this.toCastle.wallHealth = this.toCastle.maxWallHealth;
+                        this.toCastle.owner = this.owner;
+                    }
+                } else if (this.toCastle.owner === this.owner) {
+                    // Takviye mantığı
+                    this.toCastle.population += 10;
+                    if(this.toCastle.population > this.toCastle.maxPopulation) {
+                        this.toCastle.population = this.toCastle.maxPopulation;
+                    }
+                }
+                updateResources();
+            }
+        }
+
+        function initGame() {
+            // Harita Boyutları
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            camera.x = canvas.width / 2;
+            camera.y = canvas.height / 2;
+
+            // 9 Kale Oluşturma (Grid Düzeni)
+            castles = [
+                new Castle(1, 'Gümüşhisar', 'ally', 400, 300, 'capital'),
+                new Castle(2, 'Kuzeykara', 'enemy', 400, 100, 'fort'),
+                new Castle(3, 'Güneykapı', 'neutral', 400, 500, 'village'),
+                
+                new Castle(4, 'Doğunokta', 'enemy', 600, 300, 'village'),
+                new Castle(5, 'Batıbey', 'neutral', 200, 300, 'village'),
+                
+                new Castle(6, 'Kuzeydoğu', 'enemy', 600, 100, 'fort'),
+                new Castle(7, 'Kuzeybatı', 'neutral', 200, 100, 'village'),
+                
+                new Castle(8, 'Güneydoğu', 'neutral', 600, 500, 'village'),
+                new Castle(9, 'Güneybatı', 'neutral', 200, 500, 'village')
+            ];
+
+            // 15 Deniz Yolu (Bağlantı)
+            roads = [
+                new Road(1, '', castles[0], castles[1]),
+                new Road(2, '', castles[0], castles[2]),
+                new Road(3, '', castles[0], castles[3]),
+                new Road(4, '', castles[0], castles[4]),
+                
+                new Road(5, '', castles[1], castles[5]),
+                new Road(6, '', castles[1], castles[6]),
+                new Road(7, '', castles[1], castles[0]),
+                
+                new Road(8, '', castles[2], castles[7]),
+                new Road(9, '', castles[2], castles[8]),
+                new Road(10, '', castles[2], castles[0]),
+                
+                new Road(11, '', castles[3], castles[5]),
+                new Road(12, '', castles[3], castles[8]),
+                
+                new Road(13, '', castles[4], castles[6]),
+                new Road(14, '', castles[4], castles[9]),
+                
+                new Road(15, '', castles[0], castles[5]) // Ekstra bağlantı
+            ];
+
+            updateResources();
+        }
+
+        // Kamera Kontrolleri
+        window.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            lastMousePos = { x: e.clientX, y: e.clientY };
+
+            // Kale Seçimi Tespiti
+            let worldPos = screenToWorld(e.clientX, e.clientY);
+            let clickedCastle = false;
+
+            for (let castle of castles) {
+                let dx = worldPos.x - castle.x;
+                let dy = worldPos.y - castle.y;
+                if (Math.sqrt(dx * dx + dy * dy) < 40) {
+                    selectCastle(castle);
+                    clickedCastle = true;
+                    break;
+                }
+            }
+
+            if (!clickedCastle) {
+                closeCastlePanel();
+            }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                let dx = e.clientX - lastMousePos.x;
+                let dy = e.clientY - lastMousePos.y;
+                camera.x += dx;
+                camera.y += dy;
+                lastMousePos = { x: e.clientX, y: e.clientY };
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+
+        window.addEventListener('wheel', (e) => {
+            let zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
+            camera.zoom = Math.min(Math.max(0.5, camera.zoom * zoomFactor), 2);
+        });
+
+        function screenToWorld(x, y) {
+            return {
+                x: (x - camera.x) / camera.zoom,
+                y: (y - camera.y) / camera.zoom
+            };
+        }
+
+        function selectCastle(castle) {
+            selectedCastle = castle;
+            document.getElementById('castleName').innerText = castle.name;
+            document.getElementById('castleType').innerText = 
+                 castle.owner.toUpperCase() + ' - ' + castle.type.toUpperCase() + 
+                ` (Nüfus: ${Math.floor(castle.population)} / Surlar: ${Math.floor(castle.wallHealth)})`;
+
+            let grid = document.getElementById('actionGrid');
+            grid.innerHTML = '';
+
+            if (castle.owner === 'ally') {
+                grid.innerHTML += `<button class="btn" onclick="trainUnit('infantry')">Piyade Bas (50 Altın, 20 Odun)</button>`;
+                grid.innerHTML += `<button class="btn" onclick="trainUnit('cavalry')">Süvari Bas (100 Altın, 50 Demir)</button>`;
+            }
+
+            // Bağlı kalelere saldırı / takviye butonları
+            let connectedRoads = roads.filter(r => r.startCastle === castle || r.endCastle === castle);
+            for (let road of connectedRoads) {
+                let target = road.startCastle === castle ? road.endCastle : road.startCastle;
+                let actionText = target.owner === 'ally' ? 'Takviye Gönder' : 'Saldır';
+                grid.innerHTML += `
+                    <button class="btn" onclick="sendUnitTo(${target.id})">
+                        ${actionText} (${target.name})
+                    </button>
+                `;
+            }
+
+            document.getElementById('castlePanel').style.display = 'flex';
+        }
+
+        function closeCastlePanel() {
+            document.getElementById('castlePanel').style.display = 'none';
+            selectedCastle = null;
+        }
+
+        function trainUnit(type) {
+            if (!selectedCastle) return;
+
+            let costs = {
+                'infantry': { gold: 50, wood: 20, iron: 0, pop: 1 },
+                'cavalry': { gold: 100, wood: 0, iron: 50, pop: 2 }
+            };
+
+            let cost = costs[type];
+
+            if (resources.gold >= cost.gold && resources.wood >= cost.wood && resources.iron >= cost.iron && resources.population + cost.pop <= resources.maxPopulation) {
+                resources.gold -= cost.gold;
+                resources.wood -= cost.wood;
+                resources.iron -= cost.iron;
+                resources.population += cost.pop;
+                updateResources();
+                selectCastle(selectedCastle); // Paneli güncelle
+            } else {
+                alert("Yetersiz kaynak!");
+            }
+        }
+
+        function sendUnitTo(targetId) {
+            if (!selectedCastle) return;
+            let targetCastle = castles.find(c => c.id === targetId);
+            if (!targetCastle) return;
+
+            units.push(new Unit('ally', selectedCastle, targetCastle, 'infantry'));
+            closeCastlePanel();
+        }
+
+        function updateResources() {
+            document.getElementById('gold').innerText = Math.floor(resources.gold);
+            document.getElementById('wood').innerText = Math.floor(resources.wood);
+            document.getElementById('iron').innerText = Math.floor(resources.iron);
+            document.getElementById('population').innerText = resources.population;
+            document.getElementById('max-population').innerText = resources.maxPopulation;
+
+            // Yapay zeka kaynak yönetimi (Basit)
+            for (let castle of castles) {
+                if (castle.owner !== 'ally' && castle.population < castle.maxPopulation) {
+                    castle.population += 0.02 * gameSpeed;
+                    if (castle.population > 50 && Math.random() < 0.01 * gameSpeed) {
+                        // Yapay zeka saldırsın
+                        let enemies = castles.filter(c => c.owner === 'ally');
+                        if (enemies.length > 0) {
+                            let target = enemies[Math.floor(Math.random() * enemies.length)];
+                            units.push(new Unit(castle.owner, castle, target, 'infantry'));
+                        }
+                    }
+                }
+            }
+        }
+
+        function setGameSpeed(speed) {
+            gameSpeed = speed;
+            document.querySelectorAll('.time-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        function drawGrid() {
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.05)';
+            ctx.lineWidth = 1;
+
+            let gridSize = 50 * camera.zoom;
+            let offsetX = camera.x % gridSize;
+            let offsetY = camera.y % gridSize;
+
+            for (let x = offsetX; x < canvas.width; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+
+            for (let y = offsetY; y < canvas.height; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+        }
+
+        function loop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            drawGrid();
+
+            ctx.save();
+            ctx.translate(camera.x, camera.y);
+            ctx.scale(camera.zoom, camera.zoom);
+
+            for (let road of roads) road.draw(ctx);
+            for (let castle of castles) {
+                castle.update();
+                castle.draw(ctx);
+            }
+
+            for (let i = units.length - 1; i >= 0; i--) {
+                if (!units[i].update()) {
+                    units.splice(i, 1);
+                } else {
+                    units[i].draw(ctx);
+                }
+            }
+
+            ctx.restore();
+
+            // Kaynak artışı (Zamana bağlı)
+            gameTime += gameSpeed;
+            if (gameTime % 60 < gameSpeed) {
+                resources.gold += 10;
+                resources.wood += 5;
+                resources.iron += 2;
+                updateResources();
+            }
+
+            requestAnimationFrame(loop);
+        }
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        initGame();
+        loop();
+    </script>
+</body>
+</html>
