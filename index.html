@@ -4,1065 +4,241 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Osmanlı İmparatorluğu</title>
+<title>Krallık Savaşı</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#267bb5;font-family:Arial,sans-serif;touch-action:none;user-select:none}
-canvas{display:block;width:100%;height:100%}
-#top{position:fixed;top:5px;left:5px;right:5px;display:flex;gap:5px;pointer-events:none;z-index:2}
-.pill{background:#172039;color:white;border:2px solid #ffffff55;border-radius:12px;padding:7px 9px;font-weight:bold;font-size:17px;display:flex;gap:5px;align-items:center}
-.pill small{font-size:10px;color:#8fe38f}
-#gem{margin-left:auto;color:#75dfff}
-#msg{position:fixed;top:58px;left:50%;transform:translateX(-50%);background:#172039ed;color:white;padding:9px 15px;border-radius:12px;display:none;z-index:5;white-space:nowrap;font-size:13px}
-#panel{position:fixed;left:7px;top:65px;width:145px;display:none;flex-direction:column;gap:6px;z-index:3}
-#panel h3,#panel .info{margin:0;padding:8px;background:#172039ed;color:white;border-radius:9px;text-align:center}
-#panel .info{font-size:12px}
-#panel button{border:2px solid #765019;border-radius:9px;background:linear-gradient(#f8ce50,#d89518);padding:8px;color:#302000;font-weight:bold;font-size:13px}
-#panel button:disabled{filter:grayscale(1);opacity:.6}
-#panel .close{background:#783333;color:white;border-color:white}
-#help{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);background:#172039cc;color:white;padding:6px 10px;border-radius:10px;font-size:11px;white-space:nowrap;pointer-events:none}
+*{box-sizing:border-box}
+body{margin:0;background:#101b20;color:white;font-family:Arial,sans-serif;overflow:hidden;touch-action:manipulation}
+#hud{height:58px;background:#172a30;display:flex;align-items:center;justify-content:space-around;gap:5px;padding:5px;font-weight:bold;font-size:13px;border-bottom:2px solid #526c5c}
+.stat{background:#263e3d;padding:8px 10px;border-radius:9px;white-space:nowrap}
+#game{display:block;width:100vw;height:calc(100dvh - 58px);background:#668b4d;touch-action:none}
+#help{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:#14251ddd;padding:8px 12px;border-radius:10px;font-size:12px;text-align:center;pointer-events:none;white-space:nowrap}
+#message{position:absolute;top:68px;left:50%;transform:translateX(-50%);background:#172a30eF;padding:9px 14px;border-radius:10px;display:none;z-index:2;text-align:center;font-size:13px}
 </style>
 </head>
 <body>
-
-<canvas id="game"></canvas>
-
-<div id="top">
- <div class="pill">🪙 <span id="gold">500</span><small id="income">+6/sn</small></div>
- <div class="pill">⚔️ <span id="army">300</span></div>
- <div class="pill" id="gem">💎 5</div>
+<div id="hud">
+ <div class="stat">🪙 <span id="gold">150</span></div>
+ <div class="stat">📈 <span id="income">0</span>/sn</div>
+ <div class="stat">⚔️ <span id="troops">0</span></div>
+ <div class="stat">⭐ Seviye <span id="level">1</span></div>
+ <div class="stat">💎 <span id="diamonds">0</span></div>
 </div>
-
-<div id="msg"></div>
-<div id="panel"></div>
-<div id="help">Haritayı sürükle • İki parmakla yakınlaştır • Kaleye dokun</div>
-
+<canvas id="game"></canvas>
+<div id="message"></div>
+<div id="help">Kalene dokun, sonra hedef kaleye dokun.</div>
 <script>
-"use strict";
-
-// ================= AYARLAR =================
-
-const W=90,H=66,HEX=30;
-const SPEED=2;
-
 const canvas=document.getElementById("game");
 const ctx=canvas.getContext("2d");
-
-const colors={
- grass:"#79c94c",
- water:"#2886c9",
- mountain:"#929b83",
- forest:"#398c43"
-};
-
-let camera={x:0,y:0,z:0.8};
-let gold=500;
-let gems=5;
-let selected=null;
-let pending=null;
-let armies=[];
-let castles=[];
-let tiles=[];
-let last=performance.now();
-let aiTimer=0;
-let messageTimer=null;
-
+const SPEED=0.024;
+let W=0,H=0,scale=1;
+let gold=150,diamonds=0,xp=0,level=1;
+let selected=null,lastTime=0,spawnTimer=0,aiTimer=0;
+let castles=[],armies=[],trees=[],particles=[];
+const colors={player:"#397ed0",enemy:"#c94b43",neutral:"#9b8d70"};
 function resize(){
+ const r=canvas.getBoundingClientRect();
  const d=Math.min(devicePixelRatio||1,2);
- canvas.width=innerWidth*d;
- canvas.height=innerHeight*d;
-}
-addEventListener("resize",resize);
-resize();
-
-// ================= HARİTA =================
-
-function random(q,r){
- let n=Math.sin(q*12.9898+r*78.233)*43758.5453;
- return n-Math.floor(n);
-}
-
-function pos(q,r){
- return {
-  x:HEX*Math.sqrt(3)*(q+(r%2?0.5:0)),
-  y:HEX*1.5*r
- };
-}
-
-function walk(q,r){
- return !!tiles[r]&&!!tiles[r][q]&&
- tiles[r][q]!=="water"&&tiles[r][q]!=="mountain";
-}
-
-for(let r=0;r<H;r++){
- tiles[r]=[];
- for(let q=0;q<W;q++){
-  const n=random(q,r);
-  let t="grass";
-  if(q<3||r<2||q>W-3||r>H-3)t="water";
-  else if(n<.07)t="water";
-  else if(n<.15)t="mountain";
-  else if(n<.29)t="forest";
-  tiles[r][q]=t;
- }
-}
-
-// ================= KALELER =================
-
-function addCastle(q,r,owner,name,troops){
- let tries=0;
-
- while((!walk(q,r)||castles.some(c=>
-  Math.hypot(c.q-q,c.r-r)<2.5
- ))&&tries<500){
-  q=(q+1)%85+2;
-  tries++;
- }
-
- if(!walk(q,r))tiles[r][q]="grass";
-
- const c={
-  q,r,owner,name,
-  troops:troops||20,
-  main:false,
-  lv:{gold:0,troop:0,def:0}
- };
-
- castles.push(c);
- return c;
-}
-
-const main=addCastle(12,30,"me","Edirne",300);
-main.main=true;
-
-const cityNames=[
-"Tekirdağ","Kırklareli","Çanakkale","Gelibolu",
-"Silivri","Bolu","Bursa","Konya","Ankara","Sivas",
-"Erzurum","Tebriz","Trabzon","Antalya","Bağdat",
-"Kars","Adana","Kayseri","Malatya","Van","Mardin",
-"İzmir","Manisa","Aydın","Muğla","Denizli",
-"Eskişehir","Sakarya","Samsun","Ordu","Tokat",
-"Amasya","Çorum","Yozgat","Nevşehir","Karaman",
-"Hatay","Antep","Urfa","Diyarbakır","Batman",
-"Bitlis","Muş","Elazığ","Erzincan","Ağrı",
-"Artvin","Rize","Sinop","Kastamonu","Zonguldak",
-"Çorlu","Keşan","Uzunköprü","Babaeski","Lüleburgaz"
-];
-
-let ni=0;
-
-function neutral(q,r){
- const c=addCastle(
-  q,r,"neutral",
-  cityNames[ni++%cityNames.length],
-  15+Math.floor(random(q,r)*45)
- );
- c.fixed=c.troops;
- return c;
-}
-
-[
-[7,26],[7,34],[12,25],[12,35],[17,28],
-[17,32],[10,22],[10,38],[15,22],[15,38],
-[3,30],[22,30],[8,18],[8,42],[18,18],
-[18,42],[24,24],[24,36],[13,14],[13,46],
-[28,30],[20,12],[20,48],[4,26],[4,34],
-[9,29],[9,31],[14,26],[14,34],[19,24],
-[19,36],[6,20],[6,40],[16,18],[16,42]
-].forEach(a=>neutral(a[0],a[1]));
-
-for(let r=6;r<H-4;r+=5){
- for(let q=24;q<W-4;q+=6){
-  neutral(q+(r%2?3:0),r);
- }
-}
-
-// ================= DÜŞMAN KRALLIKLARI =================
-
-const red=addCastle(70,20,"red","Kızıl Kale",250);
-red.main=true;
-
-const purple=addCastle(70,50,"purple","Mor Kale",250);
-purple.main=true;
-
-[
-[64,16],[76,18],[66,24],[74,26]
-].forEach((a,i)=>{
- addCastle(a[0],a[1],"red","Kızıl "+(i+1),40);
-});
-
-[
-[64,46],[76,48],[66,54],[74,56]
-].forEach((a,i)=>{
- addCastle(a[0],a[1],"purple","Mor "+(i+1),40);
-});
-
-// ================= EKONOMİ =================
-
-function cost(c,k){
- return Math.floor(100*Math.pow(1.6,c.lv[k]));
-}
-
-function income(owner){
- let n=0;
- castles.forEach(c=>{
-  if(c.owner===owner)n+=6+c.lv.gold*10;
- });
- return n;
-}
-
-function upgrade(k){
- if(!selected||selected.owner!=="me")return;
-
- const p=cost(selected,k);
-
- if(gold<p){
-  toast("Yeterli altın yok!");
-  return;
- }
-
- gold-=p;
- selected.lv[k]++;
- updatePanel();
-}
-
-function format(n){
- if(n>=1000000)return (n/1000000).toFixed(1)+"M";
- if(n>=1000)return (n/1000).toFixed(1)+"K";
- return Math.floor(n).toString();
-}
-
-// ================= YOL BULMA =================
-
-function neighbors(q,r){
- const d=r%2?
- [[1,0],[-1,0],[0,-1],[1,-1],[0,1],[1,1]]:
- [[1,0],[-1,0],[-1,-1],[0,-1],[-1,1],[0,1]];
-
- return d.map(a=>[q+a[0],r+a[1]])
- .filter(a=>walk(a[0],a[1]));
-}
-
-function path(start,end){
- const key=(q,r)=>q+","+r;
- const queue=[[start.q,start.r]];
- const prev=new Map();
- const seen=new Set([key(start.q,start.r)]);
- let found=false;
-
- while(queue.length){
-  const [q,r]=queue.shift();
-
-  if(q===end.q&&r===end.r){
-   found=true;
-   break;
-  }
-
-  for(const [nq,nr] of neighbors(q,r)){
-   const k=key(nq,nr);
-   if(seen.has(k))continue;
-
-   seen.add(k);
-   prev.set(k,[q,r]);
-   queue.push([nq,nr]);
-  }
- }
-
- if(!found)return null;
-
- const out=[];
- let cur=[end.q,end.r];
-
- while(cur[0]!==start.q||cur[1]!==start.r){
-  out.unshift(cur);
-  cur=prev.get(key(cur[0],cur[1]));
-  if(!cur)return null;
- }
-
- return out;
-}
-
-// ================= ASKER GÖNDERME =================
-
-function send(from,target,pct){
- const n=Math.floor(from.troops*pct/100);
-
- if(n<1){
-  toast("Yeterli asker yok!");
-  return;
- }
-
- const route=path(from,target);
-
- if(!route){
-  toast("Bu kaleye ulaşan yol bulunamadı!");
-  return;
- }
-
- from.troops-=n;
-
- armies.push({
-  owner:"me",
-  n,
-  path:route,
-  i:0,
-  t:0,
-  target,
-  from
- });
-
- toast(n+" asker yola çıktı!");
-}
-
-// ================= SAVAŞ =================
-
-function battle(a){
- const t=a.target;
- if(!t)return;
-
- if(t.main){
-  toast("Başkentler bu sürümde fethedilemez!");
-  return;
- }
-
- if(t.owner===a.owner){
-  t.troops+=a.n;
-  return;
- }
-
- const defense=t.troops*(1+t.lv.def*0.25);
-
- if(a.n>defense){
-  const old=t.owner;
-  t.owner=a.owner;
-  t.troops=Math.ceil(
-   (a.n-defense)/(1+t.lv.def*0.25)
-  );
-
-  if(a.owner==="me"){
-   toast(t.name+" fethedildi!");
-  }else if(old==="me"){
-   toast(t.name+" düşman eline geçti!");
-  }
- }else{
-  t.troops=Math.max(
-   1,
-   Math.ceil((defense-a.n)/(1+t.lv.def*0.25))
-  );
-
-  if(a.owner==="me")toast("Saldırı başarısız!");
- }
-}
-
-// ================= YAPAY ZEKÂ =================
-
-function aiThink(owner){
- const mine=castles.filter(c=>c.owner===owner);
- if(!mine.length)return;
-
- const ai=owner==="red"?red:purple;
- ai.money=(ai.money||300)+income(owner)*6;
-
- let best=null;
-
- mine.forEach(c=>{
-  ["gold","troop","def"].forEach(k=>{
-   const p=cost(c,k);
-   if(!best||p<best.price){
-    best={c,k,price:p};
-   }
-  });
- });
-
- if(best&&ai.money>=best.price&&Math.random()<0.7){
-  ai.money-=best.price;
-  best.c.lv[best.k]++;
- }
-
- const from=mine
- .filter(c=>c.troops>55)
- .sort((a,b)=>b.troops-a.troops)[0];
-
- if(!from)return;
-
- let target=null;
- let score=Infinity;
-
- castles.forEach(c=>{
-  if(c.owner===owner||c.main)return;
-
-  const d=Math.hypot(c.q-from.q,c.r-from.r);
-  const s=d+c.troops*.05;
-
-  if(s<score){
-   score=s;
-   target=c;
-  }
- });
-
- if(!target)return;
-
- const n=Math.floor(from.troops*.7);
-
- if(n<=target.troops*(1+target.lv.def*.25))return;
-
- const route=path(from,target);
- if(!route)return;
-
- from.troops-=n;
-
- armies.push({
-  owner,
-  n,
-  path:route,
-  i:0,
-  t:0,
-  target,
-  from
- });
-}
-
-// ================= OYUN DÖNGÜSÜ =================
-
-function step(dt){
- gold+=income("me")*dt/1000;
-
- castles.forEach(c=>{
-  if(c.owner==="neutral")return;
-
-  c.troops+=
-   .5*(1+c.lv.troop*.4)*dt/1000;
- });
-
- armies.forEach(a=>{
-  a.t+=SPEED*dt/1000;
-
-  while(a.t>=1&&a.i<a.path.length){
-   a.t-=1;
-   a.i++;
-  }
- });
-
- const arrived=armies.filter(a=>a.i>=a.path.length);
- arrived.forEach(battle);
- armies=armies.filter(a=>a.i<a.path.length);
-
- aiTimer+=dt;
-
- if(aiTimer>=6000){
-  aiTimer=0;
-  aiThink("red");
-  aiThink("purple");
- }
-}
-
-// ================= ÇİZİM =================
-
-function hex(x,y,s){
- ctx.beginPath();
-
- for(let i=0;i<6;i++){
-  const a=Math.PI/180*(60*i-30);
-  const px=x+s*Math.cos(a);
-  const py=y+s*Math.sin(a);
-
-  if(i===0)ctx.moveTo(px,py);
-  else ctx.lineTo(px,py);
- }
-
- ctx.closePath();
-}
-
-function drawMap(){
- const mapW=HEX*Math.sqrt(3)*(W+1);
- const mapH=HEX*1.5*(H+1);
-
- ctx.fillStyle="#267bb5";
- ctx.fillRect(0,0,mapW,mapH);
-
- for(let r=0;r<H;r++){
-  for(let q=0;q<W;q++){
-   const p=pos(q,r);
-   const t=tiles[r][q];
-
-   hex(p.x,p.y,HEX);
-   ctx.fillStyle=colors[t];
-   ctx.fill();
-
-   ctx.strokeStyle="#0002";
-   ctx.lineWidth=1;
-   ctx.stroke();
-
-   if(t==="forest"){
-    ctx.fillStyle="#246a30";
-    ctx.beginPath();
-    ctx.moveTo(p.x,p.y-12);
-    ctx.lineTo(p.x-9,p.y+7);
-    ctx.lineTo(p.x+9,p.y+7);
-    ctx.closePath();
-    ctx.fill();
-   }
-
-   if(t==="mountain"){
-    ctx.fillStyle="#777";
-    ctx.beginPath();
-    ctx.moveTo(p.x-13,p.y+10);
-    ctx.lineTo(p.x-3,p.y-13);
-    ctx.lineTo(p.x+12,p.y+10);
-    ctx.closePath();
-    ctx.fill();
-   }
-  }
- }
-}
-
-function drawCastle(c){
- const p=pos(c.q,c.r);
-
- const ownerColors={
-  me:"#2859d8",
-  red:"#bd3028",
-  purple:"#873db2",
-  neutral:"#858b96"
- };
-
- ctx.fillStyle=ownerColors[c.owner];
- hex(p.x,p.y,HEX*1.05);
- ctx.fill();
-
- ctx.strokeStyle=c===selected?"#ffe000":"white";
- ctx.lineWidth=c===selected?5:2;
- ctx.stroke();
-
- ctx.save();
- ctx.translate(p.x,p.y);
-
- ctx.fillStyle="#e8dfc9";
- ctx.strokeStyle="#483c2b";
- ctx.lineWidth=2;
-
- ctx.fillRect(-14,-8,28,25);
- ctx.strokeRect(-14,-8,28,25);
-
- ctx.fillRect(-23,-17,10,34);
- ctx.strokeRect(-23,-17,10,34);
-
- ctx.fillRect(13,-17,10,34);
- ctx.strokeRect(13,-17,10,34);
-
- ctx.fillStyle=ownerColors[c.owner];
-
- [-18,18].forEach(x=>{
-  ctx.beginPath();
-  ctx.moveTo(x-7,-17);
-  ctx.lineTo(x,-29);
-  ctx.lineTo(x+7,-17);
-  ctx.fill();
- });
-
- ctx.fillStyle="#593c24";
- ctx.fillRect(-5,6,10,11);
-
- ctx.restore();
-
- ctx.fillStyle="#48301a";
- ctx.fillRect(p.x-1,p.y-38,3,20);
-
- ctx.fillStyle=ownerColors[c.owner];
- ctx.beginPath();
- ctx.moveTo(p.x+2,p.y-38);
- ctx.lineTo(p.x+20,p.y-32);
- ctx.lineTo(p.x+2,p.y-26);
- ctx.fill();
-
- if(c.main){
-  ctx.fillStyle="#ffdc37";
-  ctx.font="bold 18px Arial";
-  ctx.textAlign="center";
-  ctx.fillText("★",p.x,p.y-42);
- }
-
- ctx.font="bold 14px Arial";
- ctx.textAlign="center";
- ctx.fillStyle="#172039";
- ctx.fillRect(p.x-20,p.y+18,40,21);
-
- ctx.fillStyle="white";
- ctx.fillText(format(c.troops),p.x,p.y+33);
-
- ctx.font="bold 12px Arial";
- ctx.lineWidth=3;
- ctx.strokeStyle="#000";
- ctx.strokeText(c.name,p.x,p.y+54);
- ctx.fillStyle="white";
- ctx.fillText(c.name,p.x,p.y+54);
-}
-
-function drawArmies(){
- armies.forEach(a=>{
-  const current=a.i===0?
-  [a.from.q,a.from.r]:a.path[a.i-1];
-
-  const next=a.path[Math.min(a.i,a.path.length-1)];
-
-  const p1=pos(current[0],current[1]);
-  const p2=pos(next[0],next[1]);
-
-  const x=p1.x+(p2.x-p1.x)*a.t;
-  const y=p1.y+(p2.y-p1.y)*a.t;
-
-  ctx.beginPath();
-  ctx.arc(x,y,11,0,Math.PI*2);
-
-  ctx.fillStyle={
-   me:"#173caa",
-   red:"#8b2119",
-   purple:"#642c8e"
-  }[a.owner];
-
-  ctx.fill();
-  ctx.strokeStyle="white";
-  ctx.lineWidth=2;
-  ctx.stroke();
-
-  ctx.fillStyle="white";
-  ctx.font="bold 9px Arial";
-  ctx.textAlign="center";
-  ctx.fillText(format(a.n),x,y+3);
- });
-}
-
-function draw(){
- const d=Math.min(devicePixelRatio||1,2);
-
- ctx.setTransform(
-  camera.z*d,0,0,camera.z*d,
-  -camera.x*camera.z*d,
-  -camera.y*camera.z*d
- );
-
- drawMap();
-
- armies.forEach(a=>{
-  ctx.beginPath();
-  const p=pos(a.from.q,a.from.r);
-  ctx.moveTo(p.x,p.y);
-
-  a.path.forEach(v=>{
-   const n=pos(v[0],v[1]);
-   ctx.lineTo(n.x,n.y);
-  });
-
-  ctx.strokeStyle="#ffffff99";
-  ctx.lineWidth=3;
-  ctx.setLineDash([6,6]);
-  ctx.stroke();
-  ctx.setLineDash([]);
- });
-
- castles.forEach(drawCastle);
-
- drawArmies();
-
- if(selected&&selected.owner==="me")drawUpgrades();
-
+ canvas.width=Math.floor(r.width*d);
+ canvas.height=Math.floor(r.height*d);
  ctx.setTransform(d,0,0,d,0,0);
+ W=r.width;H=r.height;scale=d;
+ if(castles.length===0)init();
 }
-
-// ================= GELİŞTİRMELER =================
-
-let upBoxes=[];
-
-function drawUpgrades(){
- const p=pos(selected.q,selected.r);
-
- const defs=[
-  ["gold","🪙","ALTIN"],
-  ["troop","⚔️","ASKER"],
-  ["def","🛡️","SAVUNMA"]
+function rand(a,b){return a+Math.random()*(b-a)}
+function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function init(){
+ castles=[];
+ const positions=[
+ [0.18,0.25],[0.78,0.23],[0.48,0.52],
+ [0.18,0.76],[0.79,0.75],[0.48,0.13]
  ];
-
- upBoxes=[];
-
- defs.forEach((d,i)=>{
-  const w=115,h=58;
-  const x=p.x-HEX*1.8-w;
-  const y=p.y-92+i*65;
-  const price=cost(selected,d[0]);
-  const ok=gold>=price;
-
-  ctx.fillStyle=ok?"#d99b25":"#777";
-  ctx.strokeStyle="#57370d";
-  ctx.lineWidth=3;
-
-  ctx.beginPath();
-  ctx.roundRect(x,y,w,h,8);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.textAlign="left";
-  ctx.fillStyle="#fff";
-  ctx.font="bold 14px Arial";
-  ctx.fillText(d[1]+" "+d[2],x+7,y+20);
-
-  ctx.font="bold 12px Arial";
-  ctx.fillText("Seviye "+(selected.lv[d[0]]+1),x+7,y+36);
-
-  ctx.fillStyle="#382400";
-  ctx.fillText("🪙 "+format(price),x+7,y+51);
-
-  upBoxes.push({x,y,w,h,k:d[0]});
+ positions.forEach((p,i)=>{
+  castles.push({
+   id:i,x:W*p[0],y:H*p[1],
+   owner:i===0?"player":i===1||i===4?"enemy":"neutral",
+   troops:i===0?35:i===1||i===4?25:12,
+   size:34,level:1,phase:rand(0,6)
+  });
  });
-}
-
-// ================= ARAYÜZ =================
-
-function toast(s){
- const el=document.getElementById("msg");
- el.textContent=s;
- el.style.display="block";
-
- clearTimeout(messageTimer);
-
- messageTimer=setTimeout(()=>{
-  el.style.display="none";
- },2500);
-}
-
-function updatePanel(){
- const p=document.getElementById("panel");
-
- if(!selected||selected.owner!=="me"){
-  p.style.display="none";
-  return;
- }
-
- p.style.display="flex";
-
- p.innerHTML=
- `<h3>🏰 ${selected.name}</h3>
- <div class="info">Asker: ${Math.floor(selected.troops)}</div>
- <div class="info">Altın üretimi: ${6+selected.lv.gold*10}/sn</div>
- <button data-up="gold">🪙 Altın geliştir - ${format(cost(selected,"gold"))}</button>
- <button data-up="troop">⚔️ Asker geliştir - ${format(cost(selected,"troop"))}</button>
- <button data-up="def">🛡️ Savunma geliştir - ${format(cost(selected,"def"))}</button>
- <button class="close" id="close">Kapat</button>`;
-
- p.querySelectorAll("[data-up]").forEach(b=>{
-  b.disabled=gold<cost(selected,b.dataset.up);
-  b.onclick=()=>upgrade(b.dataset.up);
- });
-
- document.getElementById("close").onclick=()=>{
-  selected=null;
-  updatePanel();
- };
-}
-
-function hud(){
- document.getElementById("gold").textContent=format(gold);
- document.getElementById("income").textContent=
- "+"+income("me").toFixed(1)+"/sn";
-
- let total=0;
-
- castles.forEach(c=>{
-  if(c.owner==="me")total+=c.troops;
- });
-
- armies.forEach(a=>{
-  if(a.owner==="me")total+=a.n;
- });
-
- document.getElementById("army").textContent=format(total);
-}
-
-// ================= DOKUNMATİK =================
-
-function world(x,y){
- return {
-  x:x/camera.z+camera.x,
-  y:y/camera.z+camera.y
- };
-}
-
-function hexAt(x,y){
- const r0=Math.round(y/(HEX*1.5));
- let best=null,dist=Infinity;
-
- for(let r=r0-1;r<=r0+1;r++){
-  const q0=Math.floor(x/(HEX*Math.sqrt(3)));
-
-  for(let q=q0-1;q<=q0+1;q++){
-   if(!tiles[r]||!tiles[r][q])continue;
-
-   const p=pos(q,r);
-   const d=Math.hypot(p.x-x,p.y-y);
-
-   if(d<dist){
-    dist=d;
-    best={q,r};
-   }
-  }
- }
-
- return dist<HEX?best:null;
-}
-
-// ================= ASKER GÖNDERME PENCERESİ =================
-
-let dialog=null;
-
-function showSendDialog(){
- if(!pending)return;
-
- if(dialog)dialog.remove();
-
- const box=document.createElement("div");
-
- box.style.cssText=
- "position:fixed;z-index:10;left:50%;top:50%;"+
- "transform:translate(-50%,-50%);width:min(330px,90%);"+
- "background:#172039;border:3px solid #e9b632;"+
- "border-radius:16px;padding:18px;color:white;text-align:center";
-
- box.innerHTML=`
- <h3>🏰 ${pending.target.name}</h3>
- <p>Gönderilecek asker oranını seç:</p>
- <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
- ${[25,50,75,100].map(n=>
- `<button data-pct="${n}" style="padding:15px;background:#e9b632;border:0;border-radius:9px;font-weight:bold;font-size:17px">${n}%<br><small>${Math.floor(pending.from.troops*n/100)} asker</small></button>`
- ).join("")}
- </div>
- <button id="cancel" style="margin-top:12px;width:100%;padding:12px;background:#823333;color:white;border:0;border-radius:9px">Vazgeç</button>
- `;
-
- document.body.appendChild(box);
- dialog=box;
-
- box.querySelectorAll("[data-pct]").forEach(b=>{
-  b.onclick=()=>{
-   if(pending){
-    send(
-     pending.from,
-     pending.target,
-     Number(b.dataset.pct)
-    );
-   }
-
-   pending=null;
-   box.remove();
-   dialog=null;
-  };
- });
-
- box.querySelector("#cancel").onclick=()=>{
-  pending=null;
-  box.remove();
-  dialog=null;
- };
-};
-
-function tap(x,y){
- if(dialog)return;
-
- const w=world(x,y);
-
- if(selected&&selected.owner==="me"){
-  for(const b of upBoxes){
-   if(w.x>=b.x&&w.x<=b.x+b.w&&
-      w.y>=b.y&&w.y<=b.y+b.h){
-    upgrade(b.k);
-    return;
-   }
-  }
- }
-
- const h=hexAt(w.x,w.y);
- if(!h)return;
-
- const c=castles.find(v=>v.q===h.q&&v.r===h.r);
-
- if(!c){
-  selected=null;
-  updatePanel();
-  return;
- }
-
- if(c.owner==="me"){
-  if(selected===c){
-   selected=null;
-  }else{
-   selected=c;
-  }
-
-  updatePanel();
-  return;
- }
-
- if(selected&&selected.owner==="me"){
-  if(c.main){
-   toast("Başkentlere saldırılamaz!");
-   return;
-  }
-
-  pending={from:selected,target:c};
-  showSendDialog();
- }else{
-  const owners={
-   neutral:"Tarafsız",
-   red:"Kızıl Krallık",
-   purple:"Mor Krallık",
-   me:"Osmanlı"
-  };
-
-  toast(
-   c.name+" - "+
-   Math.floor(c.troops)+
-   " asker ("+owners[c.owner]+")"
-  );
+ trees=[];
+ for(let i=0;i<65;i++){
+  let x=rand(20,W-20),y=rand(20,H-20);
+  if(castles.some(c=>Math.hypot(c.x-x,c.y-y)<65))continue;
+  trees.push({x,y,size:rand(15,24),phase:rand(0,6)});
  }
 }
-
-// ================= KAMERA =================
-
-let pointers=new Map();
-let lastTap=null;
-let pinchDistance=0;
-
+function showMessage(s){
+ const el=document.getElementById("message");
+ el.textContent=s;el.style.display="block";
+ clearTimeout(showMessage.timer);
+ showMessage.timer=setTimeout(()=>el.style.display="none",2200);
+}
+function totalTroops(){
+ return castles.filter(c=>c.owner==="player").reduce((a,c)=>a+c.troops,0)+
+ armies.filter(a=>a.owner==="player").reduce((n,a)=>n+a.count,0);
+}
+function income(){
+ return castles.filter(c=>c.owner==="player").length*2;
+}
+function updateHUD(){
+ document.getElementById("gold").textContent=Math.floor(gold);
+ document.getElementById("income").textContent=income();
+ document.getElementById("troops").textContent=totalTroops();
+ document.getElementById("level").textContent=level;
+ document.getElementById("diamonds").textContent=diamonds;
+}
+function gainXP(n){
+ xp+=n;
+ while(xp>=level*100){
+  xp-=level*100;level++;diamonds+=5;gold+=100;
+  showMessage("Seviye atladın! +5 💎 ve +100 altın");
+ }
+}
+function sendArmy(from,to){
+ if(from===to||from.owner!=="player"||from.troops<2)return;
+ let count=Math.max(1,Math.floor(from.troops/2));
+ from.troops-=count;
+ armies.push({x:from.x,y:from.y,from,to,count,owner:from.owner,step:0});
+ selected=null;
+}
+function attack(from,to){
+ if(from.owner==="player"&&to.owner==="player"){
+  showMessage("Kendi kalene saldıramazsın.");return;
+ }
+ sendArmy(from,to);
+}
 canvas.addEventListener("pointerdown",e=>{
- canvas.setPointerCapture(e.pointerId);
-
- pointers.set(e.pointerId,{
-  x:e.clientX,
-  y:e.clientY
- });
-
- if(pointers.size===1){
-  lastTap={
-   x:e.clientX,
-   y:e.clientY,
-   moved:false
-  };
- }
-
- if(pointers.size===2){
-  const arr=[...pointers.values()];
-  pinchDistance=Math.hypot(
-   arr[0].x-arr[1].x,
-   arr[0].y-arr[1].y
-  );
-
-  if(lastTap)lastTap.moved=true;
+ const r=canvas.getBoundingClientRect();
+ const x=e.clientX-r.left,y=e.clientY-r.top;
+ let target=castles.find(c=>Math.hypot(c.x-x,c.y-y)<c.size+13);
+ if(!target){selected=null;return}
+ if(selected&&selected!==target){
+  attack(selected,target);
+ }else if(target.owner==="player"){
+  selected=target;
+ }else{
+  showMessage("Önce kendi kaleni seç.");
  }
 });
-
-canvas.addEventListener("pointermove",e=>{
- if(!pointers.has(e.pointerId))return;
-
- const old=pointers.get(e.pointerId);
-
- const dx=e.clientX-old.x;
- const dy=e.clientY-old.y;
-
- pointers.set(e.pointerId,{
-  x:e.clientX,
-  y:e.clientY
+function update(dt){
+ let sec=dt/1000;
+ gold+=income()*sec;
+ spawnTimer+=sec;
+ if(spawnTimer>2){
+  spawnTimer=0;
+  castles.forEach(c=>{if(c.owner!=="neutral")c.troops+=1});
+ }
+ armies.forEach(a=>{
+  let dx=a.to.x-a.x,dy=a.to.y-a.y;
+  let d=Math.hypot(dx,dy);
+  if(d<8){
+   if(a.to.owner===a.owner){
+    a.to.troops+=a.count;
+   }else{
+    a.to.troops-=a.count;
+    if(a.to.troops<0){
+     a.to.owner=a.owner;
+     a.to.troops=Math.abs(a.to.troops);
+     a.to.level=1;
+     if(a.owner==="player"){
+      gold+=40;gainXP(35);showMessage("Kale ele geçirildi! +40 altın");
+     }
+    }
+   }
+   a.done=true;
+  }else{
+   a.x+=dx/d*SPEED*dt;
+   a.y+=dy/d*SPEED*dt;
+  }
  });
-
- if(pointers.size===1){
-  if(lastTap&&Math.hypot(
-   e.clientX-lastTap.x,
-   e.clientY-lastTap.y
-  )>7){
-   lastTap.moved=true;
-  }
-
-  camera.x-=dx/camera.z;
-  camera.y-=dy/camera.z;
+ armies=armies.filter(a=>!a.done);
+ aiTimer+=sec;
+ if(aiTimer>6.5){
+  aiTimer=0;
+  let enemies=castles.filter(c=>c.owner==="enemy");
+  let targets=castles.filter(c=>c.owner!=="enemy");
+  enemies.forEach(c=>{
+   if(c.troops>18&&targets.length){
+    let target=targets[Math.floor(Math.random()*targets.length)];
+    let count=Math.floor(c.troops*.35);
+    c.troops-=count;
+    armies.push({x:c.x,y:c.y,from:c,to:target,count,owner:"enemy"});
+   }
+  });
  }
-
- if(pointers.size===2){
-  const arr=[...pointers.values()];
-
-  const distance=Math.hypot(
-   arr[0].x-arr[1].x,
-   arr[0].y-arr[1].y
-  );
-
-  if(pinchDistance>0){
-   const cx=(arr[0].x+arr[1].x)/2;
-   const cy=(arr[0].y+arr[1].y)/2;
-   const before=world(cx,cy);
-
-   camera.z=Math.max(
-    .25,
-    Math.min(2.5,camera.z*distance/pinchDistance)
-   );
-
-   camera.x=before.x-cx/camera.z;
-   camera.y=before.y-cy/camera.z;
-  }
-
-  pinchDistance=distance;
- }
-});
-
-function pointerEnd(e){
- pointers.delete(e.pointerId);
-
- if(pointers.size<2)pinchDistance=0;
-
- if(pointers.size===0&&lastTap){
-  if(!lastTap.moved){
-   tap(e.clientX,e.clientY);
-  }
-
-  lastTap=null;
- }
+ particles.forEach(p=>{p.y-=p.speed*sec;p.life-=sec});
+ particles=particles.filter(p=>p.life>0);
+ updateHUD();
 }
-
-canvas.addEventListener("pointerup",pointerEnd);
-canvas.addEventListener("pointercancel",pointerEnd);
-
-canvas.addEventListener("wheel",e=>{
- e.preventDefault();
-
- const before=world(e.clientX,e.clientY);
-
- camera.z=Math.max(
-  .25,
-  Math.min(2.5,camera.z*(e.deltaY<0?1.1:.9))
- );
-
- camera.x=before.x-e.clientX/camera.z;
- camera.y=before.y-e.clientY/camera.z;
-},{passive:false});
-
-// ================= BAŞLAT =================
-
-const start=pos(main.q,main.r);
-
-camera.x=start.x-innerWidth/2;
-camera.y=start.y-innerHeight/2;
-
-function loop(now){
- const dt=Math.min(100,now-last);
- last=now;
-
- step(dt);
- hud();
-
- if(selected)updatePanel();
-
- draw();
-
+function drawTree(t,time){
+ let sway=Math.sin(time/700+t.phase)*2;
+ ctx.save();ctx.translate(t.x,t.y);
+ ctx.fillStyle="#65452b";
+ ctx.fillRect(-4,2,8,t.size);
+ ctx.fillStyle="#254e2d";
+ ctx.beginPath();ctx.arc(sway,-t.size*.35,t.size*.72,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#3f793b";
+ ctx.beginPath();ctx.arc(-t.size*.28,-t.size*.55,t.size*.42,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#60934a";
+ ctx.beginPath();ctx.arc(t.size*.2,-t.size*.65,t.size*.3,0,Math.PI*2);ctx.fill();
+ ctx.restore();
+}
+function drawCastle(c,time){
+ let s=c.size+Math.sin(time/500+c.phase)*1.5;
+ ctx.save();ctx.translate(c.x,c.y);
+ ctx.fillStyle="#0005";
+ ctx.beginPath();ctx.ellipse(3,10,s+9,s*.65,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=colors[c.owner];
+ ctx.fillRect(-s*.65,-s*.55,s*1.3,s*1.15);
+ ctx.fillStyle="#c5bba0";
+ ctx.fillRect(-s*.8,-s*.9,s*.35,s*.65);
+ ctx.fillRect(s*.45,-s*.9,s*.35,s*.65);
+ ctx.fillStyle="#ded0aa";
+ ctx.fillRect(-s*.8,-s*.98,s*.35,7);
+ ctx.fillRect(s*.45,-s*.98,s*.35,7);
+ ctx.fillStyle="#e0d1a9";
+ ctx.fillRect(-s*.42,-s*.85,s*.84,s*.3);
+ ctx.fillStyle="#644c38";
+ ctx.fillRect(-s*.18,s*.15,s*.36,s*.45);
+ ctx.fillStyle="#f1d56a";
+ ctx.beginPath();ctx.arc(0,-s*.38,4,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="white";ctx.font="bold 13px Arial";
+ ctx.textAlign="center";ctx.fillText(Math.floor(c.troops),0,s+23);
+ if(selected===c){
+  ctx.strokeStyle="#fff36b";ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(0,0,s+12,0,Math.PI*2);ctx.stroke();
+ }
+ ctx.restore();
+}
+function draw(time){
+ ctx.clearRect(0,0,W,H);
+ ctx.fillStyle="#668b4d";ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle="#ffffff0b";ctx.lineWidth=1;
+ for(let x=0;x<W;x+=45){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+ for(let y=0;y<H;y+=45){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ trees.forEach(t=>drawTree(t,time));
+ castles.forEach(c=>drawCastle(c,time));
+ armies.forEach(a=>{
+  ctx.fillStyle=colors[a.owner];
+  ctx.beginPath();ctx.arc(a.x,a.y,7,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="white";ctx.font="bold 10px Arial";ctx.textAlign="center";
+  ctx.fillText(a.count,a.x,a.y-11);
+ });
+ particles.forEach(p=>{
+  ctx.globalAlpha=Math.max(0,p.life);
+  ctx.fillStyle="#ffe27b";ctx.font="bold 15px Arial";
+  ctx.fillText(p.text,p.x,p.y);ctx.globalAlpha=1;
+ });
+}
+function loop(time){
+ let dt=Math.min(40,time-lastTime||16);lastTime=time;
+ update(dt);draw(time);
  requestAnimationFrame(loop);
 }
-
+resize();
+window.addEventListener("resize",resize);
+updateHUD();
 requestAnimationFrame(loop);
-
-toast("Osmanlı İmparatorluğu'na hoş geldin!");
 </script>
 </body>
 </html>
