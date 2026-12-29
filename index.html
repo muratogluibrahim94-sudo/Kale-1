@@ -8,20 +8,27 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#2a7fc4;font-family:sans-serif;touch-action:none;user-select:none}
 canvas{display:block;width:100%;height:100%}
-#top{position:fixed;top:0;left:0;right:0;display:flex;gap:8px;padding:8px;background:rgba(20,20,40,.75);color:#fff;font-weight:bold;font-size:15px;flex-wrap:wrap}
-#top span{background:rgba(255,255,255,.12);padding:4px 10px;border-radius:12px}
-#panel{position:fixed;left:0;right:0;bottom:0;background:rgba(20,20,40,.92);color:#fff;padding:12px;display:none;border-radius:16px 16px 0 0}
-#panel h3{margin:0 0 8px 0}
-#panel .row{display:flex;gap:8px;margin-top:8px}
-#panel button{flex:1;padding:12px 4px;border:0;border-radius:10px;background:#e0a020;color:#222;font-weight:bold;font-size:13px}
-#panel button:disabled{background:#555;color:#999}
-#panel .x{position:absolute;right:12px;top:10px;background:none;color:#fff;font-size:22px;flex:none;width:auto;padding:0}
+#top{position:fixed;top:0;left:0;right:0;display:flex;gap:6px;padding:6px 8px;align-items:center;pointer-events:none}
+#top .pill{background:rgba(20,24,48,.85);color:#fff;font-weight:bold;font-size:22px;padding:4px 14px;border-radius:14px;border:2px solid rgba(255,255,255,.25);display:flex;align-items:baseline;gap:6px}
+#top .pill small{font-size:12px;color:#8fe38f}
+#top .gem{margin-left:auto;font-size:15px;padding:3px 10px;color:#7fdcff}
+#top .ic{font-size:16px}
+#panel{position:fixed;left:6px;top:64px;width:132px;display:none;flex-direction:column;gap:8px}
+#panel h3{margin:0;color:#fff;background:rgba(20,24,48,.85);padding:6px 8px;border-radius:10px;font-size:15px;text-align:center}
+#panel .info{color:#fff;background:rgba(20,24,48,.85);padding:6px 8px;border-radius:10px;font-size:12px;line-height:1.4}
+#panel .up{position:relative;border:3px solid #7a4d10;border-radius:12px;background:linear-gradient(#f5c23a,#d9941a);color:#3a2300;font-weight:bold;padding:6px 4px 4px;text-align:center;font-size:13px}
+#panel .up .lv{position:absolute;right:-6px;top:-10px;background:#222;color:#fff;border-radius:10px;padding:1px 8px;font-size:14px}
+#panel .up .big{font-size:26px;line-height:1.1}
+#panel .up .pr{margin-top:3px;background:rgba(0,0,0,.25);border-radius:8px;color:#fff;padding:2px 0}
+#panel .up.off{background:linear-gradient(#8a8a8a,#666);color:#ccc}
+#panel .up.off .pr{color:#ff8080}
+#panel .x{background:rgba(20,24,48,.85);color:#fff;border:0;border-radius:10px;padding:6px;font-size:14px}
 #msg{position:fixed;top:52px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);color:#fff;padding:6px 14px;border-radius:12px;font-size:14px;display:none}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="top"><span id="gold">Altın 0</span><span id="inc">+0/sn</span><span id="army">Ordu 0</span></div>
+<div id="top"><div class="pill"><span class="ic">🪙</span><span id="gold">0</span><small id="inc">+0/sn</small></div><div class="pill"><span class="ic">⚔️</span><span id="army">0</span></div><div class="pill gem"><span class="ic">💎</span><span id="gem">5</span></div></div>
 <div id="msg"></div>
 <div id="panel"></div>
 <script>
@@ -247,21 +254,24 @@ function draw(){
 // ---------- ARAYÜZ ----------
 function fmt(n){return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'K':Math.floor(n)}
 function hud(){
-  document.getElementById('gold').textContent='Altın '+fmt(gold);
+  document.getElementById('gold').textContent=fmt(gold);
   document.getElementById('inc').textContent='+'+goldRate().toFixed(1)+'/sn';
   let t=0;castles.forEach(c=>{if(c.owner==='me')t+=c.troops});armies.forEach(a=>{if(a.owner==='me')t+=a.n});
-  document.getElementById('army').textContent='Ordu '+fmt(t);
+  document.getElementById('army').textContent=fmt(t);
 }
 function toast(s){
   const m=document.getElementById('msg');m.textContent=s;m.style.display='block';
   clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display='none',2500);
 }
 function openPanel(c){
-  selected=c;const p=document.getElementById('panel');p.style.display='block';
-  const b=(k,label)=>`<button ${gold<cost(c,k)?'disabled':''} onclick="upgrade('${k}')">${label}<br>Sv ${c.lv[k]} · ${fmt(cost(c,k))} altın</button>`;
-  p.innerHTML=`<button class="x" onclick="closePanel()">×</button><h3>${c.name}</h3>`+
-    `<div>Asker: ${Math.floor(c.troops)} · Savunma çarpanı: x${(1+c.lv.def*0.25).toFixed(2)} · Altın: +${2+c.lv.gold*3}/sn</div>`+
-    `<div class="row">${b('troop','Asker üretimi')}${b('def','Savunma')}${b('gold','Altın')}</div>`;
+  selected=c;const p=document.getElementById('panel');p.style.display='flex';
+  const b=(k,icon,val)=>`<div class="up ${gold<cost(c,k)?'off':''}" onclick="upgrade('${k}')"><div class="lv">${c.lv[k]+1}</div><div class="big">${icon}</div><div>${val}</div><div class="pr">🪙 ${fmt(cost(c,k))}</div></div>`;
+  p.innerHTML=`<h3>${c.name}</h3>`+
+    `<div class="info">Asker: ${Math.floor(c.troops)}</div>`+
+    b('gold','🪙','+'+(2+c.lv.gold*3)+'/sn')+
+    b('troop','⚔️','x'+(1+c.lv.troop*0.4).toFixed(1)+' üretim')+
+    b('def','🛡️','x'+(1+c.lv.def*0.25).toFixed(2)+' savunma')+
+    `<button class="x" onclick="closePanel()">Kapat</button>`;
 }
 function closePanel(){selected=null;document.getElementById('panel').style.display='none'}
 setInterval(()=>{if(selected&&selected.owner==='me')openPanel(selected)},1000);
