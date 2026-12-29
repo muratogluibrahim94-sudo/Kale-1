@@ -59,7 +59,10 @@ function walk(q,r){return tiles[r]&&tiles[r][q]&&tiles[r][q]!=='water'&&tiles[r]
 // ---------- KALELER ----------
 const castles=[];
 function addCastle(q,r,owner,name){
-  while(!walk(q,r)){q++;}
+  let guard=0;
+  while(!walk(q,r)&&guard<200){q=(q+1)%(W-4)+2;guard++}
+  // yakinda baska kale varsa bir yana kaydir
+  while(castles.some(k=>Math.hypot(k.q-q,k.r-r)<2.5)&&guard<400){q=(q+1)%(W-4)+2;guard++;while(!walk(q,r)&&guard<400){q=(q+1)%(W-4)+2;guard++}}
   tiles[r][q]='grass';
   const c={q,r,owner,name,troops:owner==='me'?200:20+Math.floor(rnd(q+r*7)*80),
     lv:{troop:0,def:0,gold:0}};
@@ -120,7 +123,8 @@ function path(a,b){
   }
   if(!seen[key(b.q,b.r)])return null;
   const out=[];let cur=[b.q,b.r];
-  while(cur[0]!==a.q||cur[1]!==a.r){out.unshift(cur);cur=prev[key(cur[0],cur[1])]}
+  let g2=0;
+  while((cur[0]!==a.q||cur[1]!==a.r)&&g2<5000){out.unshift(cur);cur=prev[key(cur[0],cur[1])];g2++;if(!cur)return null}
   return out;
 }
 
@@ -418,7 +422,8 @@ function tap(x,y){
 const p0=pos(me.q,me.r);cam.x=p0.x-innerWidth/2;cam.y=p0.y-innerHeight/2;
 function loop(now){
   const dt=Math.min(100,now-last);last=now;
-  step(dt);hud();draw();requestAnimationFrame(loop);
+  try{step(dt)}catch(e){console.log(e)}
+  hud();draw();requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
 </script>
