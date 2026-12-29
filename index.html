@@ -13,8 +13,7 @@ canvas{display:block;width:100%;height:100%}
 #top .pill small{font-size:12px;color:#8fe38f}
 #top .gem{margin-left:auto;font-size:15px;padding:3px 10px;color:#7fdcff;pointer-events:auto}
 #top .ic{font-size:16px}
-#panel{position:fixed;left:6px;top:64px;width:132px;display:none;flex-direction:column;gap:8px}
-#msg{position:fixed;top:52px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);color:#fff;padding:6px 14px;border-radius:12px;font-size:14px;display:none;z-index:6}
+#msg{position:fixed;top:52px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);color:#fff;padding:6px 14px;border-radius:12px;font-size:14px;display:none}
 #shop{position:fixed;top:56px;right:8px;width:230px;display:none;flex-direction:column;gap:8px;background:rgba(20,24,48,.95);padding:10px;border-radius:12px;color:#fff;z-index:5}
 #shop button{background:#e9a923;border:3px solid #5a3a0a;border-radius:10px;padding:8px;font-weight:bold;font-size:14px;color:#3a2300}
 </style>
@@ -23,13 +22,11 @@ canvas{display:block;width:100%;height:100%}
 <canvas id="c"></canvas>
 <div id="top"><div class="pill"><span class="ic">🪙</span><span id="gold">0</span><small id="inc">+0/sn</small></div><div class="pill"><span class="ic">⚔️</span><span id="army">0</span></div><div class="pill"><span class="ic">⭐</span><span id="lvl">1</span><small id="xpb">0/50</small></div><div class="pill gem" onclick="openShop()"><span class="ic">💎</span><span id="gem">5</span></div></div>
 <div id="msg"></div>
-<div id="panel"></div>
 <div id="shop"></div>
 <script>
 // ---------- AYARLAR ----------
 const W=90,H=66,HEX=30;
 const SPEED=0.3;
-const TICK=1000;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
 let cam={x:0,y:0,z:1};
 function resize(){const d=Math.min(devicePixelRatio,2);cv.width=innerWidth*d;cv.height=innerHeight*d}
@@ -50,6 +47,21 @@ for(let r=0;r<H;r++){tiles[r]=[];for(let q=0;q<W;q++){
 function pos(q,r){return{x:HEX*Math.sqrt(3)*(q+(r&1?.5:0)),y:HEX*1.5*r}}
 function walk(q,r){return tiles[r]&&tiles[r][q]&&tiles[r][q]!=='water'&&tiles[r][q]!=='mountain'}
 
+// ---------- OYUNCU DURUMU ----------
+let gold=500;
+let gems=5,xp=0,level=1;
+const perks={atk:0,gold:0};
+function xpNeed(l){return Math.floor(50*Math.pow(1.35,l-1))}
+function addXp(n){
+  xp+=n;
+  while(xp>=xpNeed(level)){
+    xp-=xpNeed(level);level++;
+    const g=100*level,d=1+Math.floor(level/3);
+    gold+=g;gems+=d;
+    toast('Seviye '+level+'! +'+g+' altın, +'+d+' elmas');
+  }
+}
+
 // ---------- KALELER ----------
 const castles=[];
 function addCastle(q,r,owner,name){
@@ -63,33 +75,4 @@ function addCastle(q,r,owner,name){
 }
 const me=addCastle(12,30,'me','Edirne');
 me.main=true;me.troops=300;
-const names=['Tekirdağ','Kırklareli','Çanakkale','Gelibolu','Silivri','Bolu','Bursa','Konya','Ankara','Sivas','Erzurum','Tebriz','Trabzon','Antalya','Bağdat','Kars','Adana','Kayseri','Malatya','Sivrihisar','Van','Mardin','Rize','Niğde','Hakkari','Mersin','İzmir','Manisa','Aydın','Muğla','Denizli','Isparta','Burdur','Afyon','Kütahya','Eskişehir','Bilecik','Sakarya','Düzce','Zonguldak','Kastamonu','Sinop','Samsun','Ordu','Giresun','Gümüşhane','Bayburt','Tokat','Amasya','Çorum','Yozgat','Kırşehir','Nevşehir','Aksaray','Karaman','Osmaniye','Hatay','Antep','Urfa','Diyarbakır','Batman','Siirt','Bitlis','Muş','Bingöl','Elazığ','Tunceli','Erzincan','Ağrı','Iğdır','Ardahan','Artvin','Lüleburgaz','Babaeski','Uzunköprü','Keşan','Havsa','Çorlu','Çerkezköy','Malkara','Şarköy','Hayrabolu','Vize','Pınarhisar','Demirköy','Saray','Muratlı'];
-let ni=0;
-function neutral(q,r){const c=addCastle(q,r,'neutral',names[ni++%names.length]);c.troops=15+Math.floor(rnd(q*5+r*3)*60);c.fixed=c.troops;return c}
-[[7,26],[7,34],[12,25],[12,35],[17,28],[17,32],[10,22],[10,38],[15,22],[15,38]].forEach(a=>{const c=neutral(a[0],a[1]);c.troops=c.fixed=12+Math.floor(rnd(a[0]+a[1])*20)});
-[[3,30],[22,30],[8,18],[8,42],[18,18],[18,42],[24,24],[24,36],[13,14],[13,46],[28,30],[20,12],[20,48]].forEach(a=>neutral(a[0],a[1]));
-for(let r=6;r<H-4;r+=5){for(let q=24;q<W-4;q+=6){neutral(q+(r%2?3:0),r)}}
-[[4,26],[4,34],[9,29],[9,31],[14,26],[14,34],[19,24],[19,36],[6,20],[6,40],[16,18],[16,42]].forEach(a=>neutral(a[0],a[1]));
-const foeR=addCastle(70,20,'red','Kızıl Kale');foeR.main=true;foeR.troops=250;
-const foeP=addCastle(70,50,'purple','Mor Kale');foeP.main=true;foeP.troops=250;
-[[64,16],[76,18],[66,24],[74,26]].forEach(a=>{const c=addCastle(a[0],a[1],'red','Kızıl '+(ni++));c.troops=40});
-[[64,46],[76,48],[66,54],[74,56]].forEach(a=>{const c=addCastle(a[0],a[1],'purple','Mor '+(ni++));c.troops=40});
-const items={hat:null,boots:null,sword:null};
-let gold=500;
-// ---------- SEVİYE, ELMAS, GÜÇLENDİRME ----------
-let gems=5,xp=0,level=1;
-const perks={atk:0,gold:0};
-function xpNeed(l){return Math.floor(50*Math.pow(1.35,l-1))}
-function addXp(n){
-  xp+=n;
-  while(xp>=xpNeed(level)){
-    xp-=xpNeed(level);level++;
-    const g=100*level,d=1+Math.floor(level/3);
-    gold+=g;gems+=d;
-    toast('Seviye '+level+'! +'+g+' altın, +'+d+' elmas');
-  }
-}
-const shopItems=[
- {k:'atk',name:'⚔️ Saldırı gücü +%1',price:()=>3+perks.atk*2},
- {k:'gold',name:'🪙 Altın geliri +%5',price:()=>5+perks.gold*3}
-];
+const names=['Tekirdağ','Kırklareli','Çanakkale','Gelibolu','Silivri','Bolu','Bursa','Konya','Ankara','Sivas','Erzurum','Tebriz','Trabzon','Antalya','Bağdat','Kars','Adana','Kayseri','Malatya','Sivrihisar','Van','Mardin','Rize','Niğde','Hakkari','Mersin','İzmir','Manisa','Aydın','Muğla','Denizli','Isparta','Burdur','Afyon','Kütahya','Eskişehir','Bilecik','Sakarya','Düzce','Zonguldak','Kastamonu','Sinop','Samsun','Ordu','Giresun','Gümüşhane','Bayburt','Tokat','Amasya','Çorum','Yozgat','Kırşehir','Nevşeh
