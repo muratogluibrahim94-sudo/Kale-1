@@ -25,6 +25,7 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             user-select: none;
             -webkit-user-select: none;
+            touch-action: none;
         }
 
         #app {
@@ -98,16 +99,24 @@
         }
 
         .panel {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
             background: var(--panel);
-            border-top: 1px solid var(--border);
-            padding: 6px 10px;
+            border: 1px solid var(--border);
+            padding: 12px 16px;
             display: none;
             flex-direction: column;
-            gap: 6px;
-            max-height: 30dvh;
-            overflow-y: auto;
+            gap: 10px;
+            width: 85%;
+            max-width: 360px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
             color: white;
-            z-index: 10;
+            z-index: 20;
+            max-height: 70dvh;
+            overflow-y: auto;
         }
 
         .panel-header {
@@ -120,11 +129,12 @@
             background: rgba(30, 41, 59, 0.8);
             border: 1px solid var(--border);
             color: white;
-            padding: 6px;
+            padding: 8px;
             border-radius: 6px;
             cursor: pointer;
             text-align: center;
             font-size: 12px;
+            font-weight: bold;
         }
 
         .btn:hover { background: rgba(51, 65, 85, 0.9); border-color: var(--gold); }
@@ -132,28 +142,23 @@
         .btn-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 6px;
+            gap: 8px;
         }
 
         .close-btn {
             background: none;
             border: none;
             color: #94a3b8;
-            font-size: 18px;
+            font-size: 22px;
             cursor: pointer;
+            padding: 0 5px;
         }
+        .close-btn:hover { color: white; }
 
         @media (max-width: 640px) {
             .hud { padding: 4px 6px; gap: 4px; }
-            .brand { font-size: 11px; white-space: nowrap; }
-            .brand span { display: none; }
-            .stats { gap: 4px; font-size: 10.5px; }
-            .stat { padding: 2px 6px; gap: 3px; }
-            .controls { gap: 3px; }
-            button { padding: 4px 7px; font-size: 10.5px; border-radius: 6px; }
-            .map-wrap { flex: 1 1 auto; min-height: 55dvh; }
-            .panel { padding: 10px; gap: 4px; max-height: 35dvh; }
-            .grid { grid-template-columns: 1fr; }
+            button { padding: 5px 8px; font-size: 11px; }
+            .map-wrap { min-height: 60dvh; }
         }
     </style>
 </head>
@@ -181,11 +186,12 @@
         <div class="panel" id="castlePanel">
             <div class="panel-header">
                 <div>
-                    <h3 id="castleName" style="margin:0; font-size: 16px;">Kale Adı</h3>
-                    <p style="margin:0; color: #94a3b8; font-size: 12px;" id="castleType">Tür</p>
+                    <h3 id="castleName" style="margin:0; font-size: 18px;">Kale Adı</h3>
+                    <p style="margin:0; color: #94a3b8; font-size: 13px;" id="castleType">Tür</p>
                 </div>
                 <button class="close-btn" onclick="closeCastlePanel()">&times;</button>
             </div>
+            <hr style="border:0; border-top: 1px solid var(--border); margin: 6px 0;">
             <div class="btn-grid" id="actionGrid"></div>
         </div>
     </div>
@@ -197,6 +203,7 @@
         let camera = { x: 0, y: 0, zoom: 1 };
         let isDragging = false;
         let lastMousePos = { x: 0, y: 0 };
+        let touchStartDist = 0;
 
         let resources = { gold: 500, wood: 300, iron: 150, population: 0, maxPopulation: 50 };
         const CASTLE_TYPES = { ALLY: '#3b82f6', ENEMY: '#ef4444', NEUTRAL: '#64748b' };
@@ -354,7 +361,8 @@
             updateResources();
         }
 
-        window.addEventListener('mousedown', (e) => {
+        // Fare Etkinlikleri (Masaüstü)
+        canvas.addEventListener('mousedown', (e) => {
             isDragging = true;
             lastMousePos = { x: e.clientX, y: e.clientY };
 
@@ -375,7 +383,7 @@
             if (!hit) closeCastlePanel();
         });
 
-        window.addEventListener('mousemove', (e) => {
+        canvas.addEventListener('mousemove', (e) => {
             if (isDragging) {
                 camera.x += e.clientX - lastMousePos.x;
                 camera.y += e.clientY - lastMousePos.y;
@@ -383,7 +391,41 @@
             }
         });
 
-        window.addEventListener('mouseup', () => isDragging = false);
+        canvas.addEventListener('mouseup', () => isDragging = false);
+
+        // Dokunmatik Etkinlikleri (Mobil Kaydırma)
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                isDragging = true;
+                lastMousePos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+
+                const rect = canvas.getBoundingClientRect();
+                const worldX = ((e.touches[0].clientX - rect.left) - camera.x) / camera.zoom;
+                const worldY = ((e.touches[0].clientY - rect.top) - camera.y) / camera.zoom;
+
+                for (let castle of castles) {
+                    let dx = worldX - castle.x;
+                    let dy = worldY - castle.y;
+                    if (Math.sqrt(dx * dx + dy * dy) < 40) {
+                        selectCastle(castle);
+                        isDragging = false;
+                        return;
+                    }
+                }
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (isDragging && e.touches.length === 1) {
+                camera.x += e.touches[0].clientX - lastMousePos.x;
+                camera.y += e.touches[0].clientY - lastMousePos.y;
+                lastMousePos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchend', () => {
+            isDragging = false;
+        });
 
         function selectCastle(castle) {
             selectedCastle = castle;
