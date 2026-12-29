@@ -33,7 +33,7 @@ canvas{display:block;width:100%;height:100%}
 <div id="panel"></div>
 <script>
 // ---------- AYARLAR ----------
-const W=60,H=44,HEX=30;           // harita boyutu ve altıgen yarıçapı
+const W=90,H=66,HEX=30;           // harita boyutu ve altıgen yarıçapı
 const SPEED=0.3;                   // yürüyüş hızı (kare/sn). Düşür = daha yavaş
 const TICK=1000;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
@@ -61,29 +61,22 @@ const castles=[];
 function addCastle(q,r,owner,name){
   while(!walk(q,r)){q++;}
   tiles[r][q]='grass';
-  const c={q,r,owner,name,troops:owner==='me'?200:60+Math.floor(rnd(q+r*7)*140),
+  const c={q,r,owner,name,troops:owner==='me'?200:20+Math.floor(rnd(q+r*7)*80),
     lv:{troop:0,def:0,gold:0}};
   castles.push(c);return c;
 }
-const me=addCastle(8,20,'me','Edirne');
+const me=addCastle(12,30,'me','Edirne');
 me.main=true;me.troops=300;
-// Ana kalenin etrafindaki kaleler (kolay, ele gecirilebilir)
-addCastle(12,18,'enemy','Tekirdağ');addCastle(12,23,'enemy','Kırklareli');
-addCastle(6,16,'enemy','Çanakkale');addCastle(6,24,'enemy','Gelibolu');
-addCastle(10,28,'enemy','Silivri');addCastle(10,13,'enemy','Bolu');
-// Daha uzaktaki kaleler
-addCastle(16,14,'enemy','Bursa');addCastle(20,24,'enemy','Konya');
-addCastle(26,12,'enemy','Ankara');addCastle(30,30,'enemy','Sivas');
-addCastle(38,18,'enemy','Erzurum');addCastle(44,28,'enemy','Tebriz');
-addCastle(34,8,'enemy','Trabzon');addCastle(16,34,'enemy','Antalya');
-addCastle(50,36,'enemy','Bağdat');addCastle(48,10,'enemy','Kars');
-addCastle(24,38,'enemy','Adana');addCastle(22,18,'enemy','Kayseri');
-addCastle(28,22,'enemy','Malatya');addCastle(32,16,'enemy','Sivrihisar');
-addCastle(40,24,'enemy','Van');addCastle(36,34,'enemy','Mardin');
-addCastle(42,6,'enemy','Rize');addCastle(20,30,'enemy','Niğde');
-addCastle(54,20,'enemy','Hakkari');addCastle(14,40,'enemy','Mersin');
-// Yakin kaleler zayif olsun
-castles.forEach(c=>{if(!c.main&&Math.hypot(c.q-me.q,c.r-me.r)<8)c.troops=25+Math.floor(rnd(c.q*3+c.r)*30)});
+// Tarafsiz kaleler: kimse saldirmaz, uretmez. Sen ele gecirince senin olur.
+const names=['Tekirdağ','Kırklareli','Çanakkale','Gelibolu','Silivri','Bolu','Bursa','Konya','Ankara','Sivas','Erzurum','Tebriz','Trabzon','Antalya','Bağdat','Kars','Adana','Kayseri','Malatya','Sivrihisar','Van','Mardin','Rize','Niğde','Hakkari','Mersin','İzmir','Manisa','Aydın','Muğla','Denizli','Isparta','Burdur','Afyon','Kütahya','Eskişehir','Bilecik','Sakarya','Düzce','Zonguldak','Kastamonu','Sinop','Samsun','Ordu','Giresun','Gümüşhane','Bayburt','Tokat','Amasya','Çorum','Yozgat','Kırşehir','Nevşehir','Aksaray','Karaman','Osmaniye','Hatay','Antep','Urfa','Diyarbakır','Batman','Siirt','Bitlis','Muş','Bingöl','Elazığ','Tunceli','Erzincan','Ağrı','Iğdır','Ardahan','Artvin','Lüleburgaz','Babaeski','Uzunköprü','Keşan','Havsa','Çorlu','Çerkezköy','Malkara','Şarköy','Hayrabolu','Vize','Pınarhisar','Demirköy','Saray','Muratlı'];
+let ni=0;
+function neutral(q,r){const c=addCastle(q,r,'neutral',names[ni++%names.length]);c.troops=15+Math.floor(rnd(q*5+r*3)*60);c.fixed=c.troops;return c}
+// Ana kalenin hemen etrafi: yakin halka (zayif)
+[[7,26],[7,34],[12,25],[12,35],[17,28],[17,32],[10,22],[10,38],[15,22],[15,38]].forEach(a=>{const c=neutral(a[0],a[1]);c.troops=c.fixed=12+Math.floor(rnd(a[0]+a[1])*20)});
+// Orta halka
+[[3,30],[22,30],[8,18],[8,42],[18,18],[18,42],[24,24],[24,36],[13,14],[13,46],[28,30],[20,12],[20,48]].forEach(a=>neutral(a[0],a[1]));
+// Uzak kaleler
+for(let r=8;r<H-6;r+=7){for(let q=30;q<W-6;q+=8){neutral(q+(r%2?3:0),r)}}
 // Ileride eklenecek esyalar: sadece ana kaleye ozel guclendirme
 const items={hat:null,boots:null,sword:null};
 let gold=500;
@@ -145,7 +138,7 @@ function arrive(a){
   const defPower=t.troops*(1+t.lv.def*0.25);
   if(a.n>defPower){
     t.troops=Math.ceil((a.n-defPower)/(1+t.lv.def*0.25));
-    t.owner=a.owner;toast(t.name+(a.owner==='me'?' fethedildi!':' düştü!'));
+    t.owner=a.owner;toast(t.name+' fethedildi!');
   }else{
     t.troops=Math.max(1,Math.ceil((defPower-a.n)/(1+t.lv.def*0.25)));
     if(a.owner==='me')toast('Saldırı başarısız, '+t.name+' dayandı');
@@ -159,7 +152,8 @@ function step(dt){
   gold+=goldRate()*dt/1000;
   // asker üretimi
   castles.forEach(c=>{
-    const rate=(c.owner==='me'?0.5:0.3)*(1+c.lv.troop*0.4);
+    if(c.owner!=='me')return; // tarafsiz kaleler uretmez
+    const rate=0.5*(1+c.lv.troop*0.4);
     c.troops+=rate*dt/1000;
   });
   // ordular yürür
@@ -170,9 +164,7 @@ function step(dt){
   armies=armies.filter(a=>{
     if(a.i>=a.path.length){arrive(a);return false}return true;
   });
-  // düşman yapay zekası
-  acc+=dt;
-  if(acc>8000){acc=0;aiMove()}
+  // tarafsiz kaleler saldirmaz, yapay zeka kapali
 }
 function aiMove(){
   const en=castles.filter(c=>c.owner==='enemy'&&c.troops>60);
@@ -181,7 +173,7 @@ function aiMove(){
   let best=null,bd=1e9;
   castles.forEach(c=>{if(c.owner!=='enemy'&&!c.main){
     const d=Math.hypot(c.q-from.q,c.r-from.r);if(d<bd){bd=d;best=c}}});
-  if(!best||bd>18)return;
+  return;
   const n=Math.floor(from.troops*0.6);
   const p=path(from,best);if(!p)return;
   from.troops-=n;
@@ -242,7 +234,7 @@ function draw(){
   castles.forEach(c=>{
     const p=pos(c.q,c.r),mine=c.owner==='me';
     hexPath(p.x,p.y,HEX*1.05);
-    ctx.fillStyle=mine?'#2c5fd8':'#c0392b';ctx.fill();
+    ctx.fillStyle=mine?'#2c5fd8':'#7b7f87';ctx.fill();
     ctx.lineWidth=c===selected?6:3;ctx.strokeStyle=c===selected?'#ffd700':'#fff';ctx.stroke();
     // kule govdesi
     ctx.fillStyle='#e8e8e8';ctx.fillRect(p.x-16,p.y-10,32,26);
@@ -251,7 +243,7 @@ function draw(){
     ctx.fillStyle='#4a3520';ctx.fillRect(p.x-5,p.y+2,10,14);
     // bayrak
     ctx.fillStyle='#4a3520';ctx.fillRect(p.x-1,p.y-36,3,20);
-    ctx.fillStyle=mine?'#3b7bff':'#ff4a3a';
+    ctx.fillStyle=mine?'#3b7bff':'#c9ccd2';
     ctx.beginPath();ctx.moveTo(p.x+2,p.y-36);ctx.lineTo(p.x+20,p.y-30);ctx.lineTo(p.x+2,p.y-24);ctx.fill();
     if(c.main){ctx.fillStyle='#ffd700';ctx.font='bold 16px sans-serif';ctx.textAlign='center';ctx.fillText('★',p.x,p.y-40)}
     // asker sayisi rozeti
@@ -382,10 +374,11 @@ function tap(x,y){
   const h=hexAt(w.x,w.y);if(!h)return;
   const c=castles.find(k=>k.q===h.q&&k.r===h.r);
   if(c&&c.owner==='me'){openPanel(c);return}
+  if(!c){closePanel();return} // bos yere dokununca kutular kapanir, asker gitmez
   if(selected&&selected.owner==='me'){
-    if(!walk(h.q,h.r)){toast('Buraya gidilemez');return}
+    if(c===selected){return}
     send(selected,h.q,h.r);
-  }else if(c){toast(c.name+': '+Math.floor(c.troops)+' asker (düşman)')}
+  }else if(c){toast(c.name+': '+Math.floor(c.troops)+' asker (tarafsız)')}
 }
 
 // ---------- BAŞLAT ----------
