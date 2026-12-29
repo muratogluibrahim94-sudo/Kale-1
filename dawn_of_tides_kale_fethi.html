@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Dawn of Tides: Kale Fethi</title>
+<style>
+  :root {
+    --bg: #0b1929;
+    --panel: rgba(13, 27, 42, 0.94);
+    --border: rgba(148, 163, 184, 0.25);
+    --gold: #f59e0b;
+    --ally: #3b82f6;
+    --enemy: #ef4444;
+    --enemy2: #a855f7;
+    --neutral: #94a3b8;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  #app { display: flex; flex-direction: column; width: 100%; height: 100%; }
+
+  /* Top HUD */
+  .hud {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--border);
+    z-index: 10; gap: 10px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; letter-spacing: 0.3px; }
+  .brand span { color: var(--accent); }
+  .stats { display: flex; align-items: center; gap: 14px; font-size: 13px; font-weight: 600; flex-wrap: wrap; }
+  .stat { display: flex; align-items: center; gap: 5px; background: rgba(255,255,255,0.06); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); }
+  .stat.gold { color: var(--gold); }
+  .controls { display: flex; align-items: center; gap: 6px; }
+  button {
+    background: rgba(255,255,255,0.08); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.08s;
+  }
+  button:hover:not(:disabled) { background: rgba(56, 189, 248, 0.2); border-color: var(--accent); }
+  button:active:not(:disabled) { transform: scale(0.97); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.active { background: var(--ally); border-color: #60a5fa; color: #fff; }
+  button.primary { background: #0284c7; border-color: #38bdf8; }
+  button.danger { background: rgba(239,68,68,0.2); border-color: #ef4444; }
+
+  /* Canvas Area */
+  .map-wrap { position: relative; flex: 1; min-height: 220px; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: none; }
+  .banner {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.9); border: 1px solid var(--accent);
+    padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    pointer-events: none; z-index: 5; white-space: nowrap;
+  }
+
+  /* Bottom Castle Management Panel */
+  .panel {
+    background: var(--panel); border-top: 1px solid var(--border);
+    padding: 10px 14px; z-index: 10; display: flex; flex-direction: column; gap: 10px;
+    max-height: 44vh; overflow-y: auto;
+  }
+  .panel-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .castle-title { display: flex; align-items: center; gap: 8px; }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+  .badge.ally { background: rgba(59,130,246,0.25); color: #93c5fd; border: 1px solid #3b82f6; }
+  .badge.enemy { background: rgba(239,68,68,0.25); color: #fca5a5; border: 1px solid #ef4444; }
+  .badge.enemy2 { background: rgba(168,85,247,0.25); color: #d8b4fe; border: 1px solid #a855f7; }
+  .badge.neutral { background: rgba(148,163,184,0.2); color: #cbd5e1; border: 1px solid #64748b; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .card {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .card h4 { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; display: flex; justify-content: space-between; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .unit-pill { font-size: 12px; background: rgba(0,0,0,0.28); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); }
+  .bldg-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+  .bldg-info { display: flex; flex-direction: column; gap: 2px; }
+  .bldg-sub { font-size: 11px; color: var(--muted); }
+
+  /* Overlay Modal */
+  .modal {
+    position: fixed; inset: 0; background: rgba(5, 12, 22, 0.85);
+    display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+  }
+  .modal.hidden { display: none; }
+  .modal-box {
+    background: #0f172a; border: 1px solid var(--accent); border-radius: 16px;
+    padding: 24px; max-width: 440px; width: 100%; text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+  }
+  .modal-box h2 { font-size: 22px; margin-bottom: 10px; }
+  .modal-box p { font-size: 13px; color: #cbd5e1; line-height: 1.5; margin-bottom: 16px; }
+  .legend { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 12px; margin-bottom: 16px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hud">
+    <div class="brand">⚔️ Dawn of Tides: <span>Kale Fethi</span></div>
+    <div class="stats">
+      <div class="stat gold" id="hudGold">🪙 250 (+10/sn)</div>
+      <div class="stat" id="hudCastles">🏰 1/9</div>
+      <div class="stat" id="hudArmy">🛡️ 20</div>
+    </div>
+    <div class="controls">
+      <button id="btnSpeed" title="Hız">1x</button>
+      <button id="btnPause">Duraklat</button>
+      <button id="btnRestart" class="danger">Yeniden Başlat</button>
+    </div>
+  </div>
+
+  <div class="map-wrap">
+    <canvas id="gameCanvas"></canvas>
+    <div class="banner" id="banner">Bir müttefik kale seçip yükseltme yapın veya hedefe sefer başlatın.</div>
+  </div>
+
+  <div class="panel" id="panel">
+    <div class="panel-header">
+      <div class="castle-title">
+        <strong id="selName">Kale Seçilmedi</strong>
+        <span class="badge neutral" id="selFaction">-</span>
+      </div>
+      <div class="row" id="sendControls" style="display:none;">
+        <span style="font-size:12px;color:var(--muted);">Gönderim:</span>
+        <button class="ratio-btn" data-ratio="0.25">%25</button>
+        <button class="ratio-btn active" data-ratio="0.5">%50</button>
+        <button class="ratio-btn" data-ratio="0.75">%75</button>
+        <button class="ratio-btn" data-ratio="1">%100</button>
+        <button id="btnAttack" class="primary">🚩 Hedef Seç (Sefer)</button>
+      </div>
+    </div>
+
+    <div class="grid" id="panelBody">
+      <div class="card"><div class="bldg-sub">Haritadaki bir kaleye dokunarak binalarını, ekonomisini ve ordusunu yönetin.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Start / End Modal -->
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <h2 id="modalTitle">Dawn of Tides: Kale Fethi</h2>
+    <p id="modalDesc">
+      Kıyı krallığınızı genişletin! Her kalede <strong>Ekonomi (Maden/Liman)</strong>, <strong>Savunma (Sur & Kule)</strong> ve <strong>Askeri (Kışla)</strong> binalarını geliştirin. Piyade, Okçu ve Kuşatma Aracı birliklerini komuta ederek tüm kaleleri fethedin.
+    </p>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--ally)"></i> Müttefik (Sen)</span>
+      <span><i class="dot" style="background:var(--enemy)"></i> Kızıl Donanma</span>
+      <span><i class="dot" style="background:var(--enemy2)"></i> Demir Kıyısı</span>
+      <span><i class="dot" style="background:var(--neutral)"></i> Tarafsız</span>
+    </div>
+    <button id="btnStart" class="primary" style="padding:10px 22px;font-size:14px;">Savaşı Başlat</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // Constants
+  const FACTION = {
+    ALLY: 'ally',
+    ENEMY: 'enemy',
+    ENEMY2: 'enemy2',
+    NEUTRAL: 'neutral'
+  };
+
+  const FACTION_META = {
+    ally: { name: 'Müttefik Kale', color: '#3b82f6', light: '#93c5fd', dark: '#1e3a8a' },
+    enemy: { name: 'Kızıl Donanma', color: '#ef4444', light: '#fca5a5', dark: '#7f1d1d' },
+    enemy2: { name: 'Demir Kıyısı', color: '#a855f7', light: '#d8b4fe', dark: '#581c87' },
+    neutral: { name: 'Tarafsız', color: '#64748b', light: '#cbd5e1', dark: '#334155' }
+  };
+
+  const UNITS = {
+    infantry: { name: 'Piyade', icon: '⚔️', cost: 15, hp: 10, atk: 1.0, def: 1.0, speed: 62, siege: 1.0 },
+    archer:   { name: 'Okçu',   icon: '🏹', cost: 25, hp: 8,  atk: 1.35, def: 1.25, speed: 74, siege: 0.9 },
+    siege:    { name: 'Mancınık', icon: '🪨', cost: 60, hp: 18, atk: 1.8, def: 0.8, speed: 40, siege: 2.3 }
+  };
+
+  // Game State
+  let castles = [];
+  let armies = [];
+  let projectiles = [];
+  let particles = [];
+  let gold = { ally: 250, enemy: 180, enemy2: 180 };
+  let selectedId = null;
+  let targetingMode = false;
+  let sendRatio = 0.5;
+  let sendUnitFilter = 'all'; // all, infantry, archer, siege
+  let paused = false;
+  let speed = 1;
+  let gameOver = false;
+  let waveTime = 0;
+  let aiTimer = 0;
+  let lastTime = 0;
+
+  // Map Layout (normalized 0..1)
+  const CASTLE_DEFS = [
+    { id: 0, name: 'Gümüşhisar',    x: 0.14, y: 0.72, faction: 'ally',    mine: 2, wall: 1, barracks: 1, inf: 16, arc: 4, sge: 0 },
+    { id: 1, name: 'Mercan Limanı', x: 0.30, y: 0.82, faction: 'neutral', mine: 1, wall: 1, barracks: 1, inf: 8,  arc: 2, sge: 0 },
+    { id: 2, name: 'Yelken Burnu',  x: 0.25, y: 0.42, faction: 'neutral', mine: 1, wall: 1, barracks: 1, inf: 10, arc: 2, sge: 0 },
+    { id: 3, name: 'Orta Ada',      x: 0.50, y: 0.50, faction: 'neutral', mine: 2, wall: 2, barracks: 1, inf: 14, arc: 4, sge: 1 },
+    { id: 4, name: 'Fener Kalesi',  x: 0.48, y: 0.20, faction: 'neutral', mine: 1, wall: 1, barracks: 1, inf: 10, arc: 3, sge: 0 },
+    { id: 5, name: 'Tuzlu Boğaz',   x: 0.56, y: 0.80, faction: 'neutral', mine: 1, wall: 1, barracks: 1, inf: 9,  arc: 3, sge: 0 },
+    { id: 6, name: 'Kızıl Burç',    x: 0.84, y: 0.26, faction: 'enemy',   mine: 2, wall: 1, barracks: 1, inf: 14, arc: 4, sge: 0 },
+    { id: 7, name: 'Demir İskele',  x: 0.84, y: 0.72, faction: 'enemy2',  mine: 2, wall: 1, barracks: 1, inf: 14, arc: 4, sge: 0 },
+    { id: 8, name: 'Kuzey Sancağı', x: 0.72, y: 0.48, faction: 'neutral', mine: 1, wall: 1, barracks: 1, inf: 10, arc: 2, sge: 0 }
+  ];
+
+  // Edges (sea/land routes)
+  const EDGES = [
+    [0,1],[0,2],[1,3],[1,5],[2,3],[2,4],[3,4],[3,5],[3,8],[4,6],[5,7],[6,8],[7,8],[4,8],[5,8]
+  ];
+
+  function initGame() {
+    castles = CASTLE_DEFS.map(d => ({
+      ...d,
+      units: { infantry: d.inf, archer: d.arc, siege: d.sge },
+      towerCd: 0,
+      trainAcc: 0,
+      hitFlash: 0
+    }));
+    armies = [];
+    projectiles = [];
+    particles = [];
+    gold = { ally: 250, enemy: 180, enemy2: 180 };
+    selectedId = 0;
+    targetingMode = false;
+    paused = false;
+    gameOver = false;
+    document.getElementById('btnPause').textContent = 'Duraklat';
+    setBanner('Gümüşhisar seçildi. Binaları yükseltin veya "Hedef Seç" ile sefer başlatın.');
+    renderPanel();
+    updateHud();
+  }
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+
+  function getPos(c) {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    return { x: c.x * rect.width, y: c.y * rect.height };
+  }
+
+  function totalUnits(c) {
+    return c.units.infantry + c.units.archer + c.units.siege;
+  }
+
+  function mineIncome(c) {
+    return 4 + c.mine * 3;
+  }
+
+  function wallDefense(c) {
+    return 1 + (c.wall - 1) * 0.25;
+  }
+
+  function isConnected(aId, bId) {
+    return EDGES.some(([u,v]) => (u===aId && v===bId) || (u===bId && v===aId));
+  }
+
+  function upgradeCost(level, base) {
+    return Math.round(base * Math.pow(1.65, level - 1));
+  }
+
+  function setBanner(text) {
+    document.getElementById('banner').textContent = text;
+  }
+
+  function spawnParticles(x, y, color, count = 8) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 25 + Math.random() * 60;
+      particles.push({
+        x, y, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd,
+        life: 0.4 + Math.random()*0.4, maxLife: 0.8, color
+      });
+    }
+  }
+
+  function sendArmy(from, to, ratio, filter = 'all') {
+    if (!from || !to || from.id === to.id) return false;
+    const f = from.faction;
+    if (f === 'neutral') return false;
+
+    const sent = { infantry: 0, archer: 0, siege: 0 };
+    if (filter === 'all') {
+      for (const k of ['infantry','archer','siege']) {
+        const n = Math.floor(from.units[k] * ratio);
+        if (n > 0) { sent[k] = n; from.units[k] -= n; }
+      }
+      // ensure at least 1 if ratio > 0 and castle has units
+      if (sent.infantry + sent.archer + sent.siege === 0) {
+        if (from.units.infantry > 0) { sent.infantry = 1; from.units.infantry--; }
+        else if (from.units.archer > 0) { sent.archer = 1; from.units.archer--; }
+        else if (from.units.siege > 0) { sent.siege = 1; from.units.siege--; }
+      }
+    } else {
+      const n = Math.floor(from.units[filter] * ratio);
+      if (n > 0) { sent[filter] = n; from.units[filter] -= n; }
+    }
+
+    const total = sent.infantry + sent.archer + sent.siege;
+    if (total === 0) return false;
+
+    // Army speed = slowest unit
+    let spd = 80;
+    if (sent.siege > 0) spd = UNITS.siege.speed;
+    else if (sent.infantry > 0) spd = UNITS.infantry.speed;
+    else spd = UNITS.archer.speed;
+
+    const pFrom = getPos(from);
+    const pTo = getPos(to);
+    const dist = Math.hypot(pTo.x - pFrom.x, pTo.y - pFrom.y);
+
+    armies.push({
+      fromId: from.id,
+      toId: to.id,
+      faction: f,
+      units: sent,
+      progress: 0,
+      speed: spd / Math.max(dist, 80)
+    });
+    return true;
+  }
+
+  function resolveArrival(army) {
+    const target = castles[army.toId];
+    const tp = getPos(target);
+    if (target.faction === army.faction) {
+      target.units.infantry += army.units.infantry;
+      target.units.archer += army.units.archer;
+      target.units.siege += army.units.siege;
+      spawnParticles(tp.x, tp.y, FACTION_META[army.faction].light, 6);
+      return;
+    }
+
+    // Combat calculation
+    const atkPower =
+      army.units.infantry * UNITS.infantry.hp * UNITS.infantry.atk +
+      army.units.archer * UNITS.archer.hp * UNITS.archer.atk +
+      army.units.siege * UNITS.siege.hp * UNITS.siege.siege;
+
+    const defPower =
+      (target.units.infantry * UNITS.infantry.hp * UNITS.infantry.def +
+       target.units.archer * UNITS.archer.hp * UNITS.archer.def +
+       target.units.siege * UNITS.siege.hp * UNITS.siege.def) * wallDefense(target);
+
+    target.hitFlash = 0.35;
+    spawnParticles(tp.x, tp.y, '#fbbf24', 12);
+
+    if (atkPower > defPower) {
+      // Attacker conquers!
+      const ratioLeft = Math.max(0.15, (atkPower - defPower) / Math.max(atkPower, 1));
+      target.faction = army.faction;
+      target.units.infantry = Math.round(army.units.infantry * ratioLeft);
+      target.units.archer = Math.round(army.units.archer * ratioLeft);
+      target.units.siege = Math.round(army.units.siege * ratioLeft);
+      if (totalUnits(target) === 0) target.units.infantry = 1;
+      // Captured wall slightly damaged
+      if (target.wall > 1) target.wall = Math.max(1, target.wall - 1);
+      spawnParticles(tp.x, tp.y, FACTION_META[army.faction].color, 18);
+      if (army.faction === 'ally') setBanner(`🎉 ${target.name} fethedildi!`);
+    } else {
+      // Defender holds
+      const ratioLeft = Math.max(0, (defPower - atkPower) / Math.max(defPower, 1));
+      target.units.infantry = Math.round(target.units.infantry * ratioLeft);
+      target.units.archer = Math.round(target.units.archer * ratioLeft);
+      target.units.siege = Math.round(target.units.siege * ratioLeft);
+    }
+    checkVictory();
+  }
+
+  function checkVictory() {
+    if (gameOver) return;
+    const allyCount = castles.filter(c => c.faction === 'ally').length + armies.filter(a => a.faction === 'ally').length;
+    const enemyCount = castles.filter(c => c.faction === 'enemy' || c.faction === 'enemy2').length +
+                       armies.filter(a => a.faction === 'enemy' || a.faction === 'enemy2').length;
+
+    if (enemyCount === 0) {
+      gameOver = true;
+      showModal('Zafer!', 'Tüm kıyı kaleleri sizin sancağınız altında birleşti. Krallık fethedildi!');
+    } else if (allyCount === 0) {
+      gameOver = true;
+      showModal('Yenilgi', 'Son kaleniz de düştü. Yeniden deneyip stratejinizi geliştirin.');
+    }
+  }
+
+  function showModal(title, desc) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalDesc').textContent = desc;
+    document.getElementById('btnStart').textContent = 'Tekrar Oyna';
+    document.getElementById('modal').classList.remove('hidden');
+  }
+
+  // AI Logic
+  function runAI(dt) {
+    aiTimer += dt;
+    if (aiTimer < 2.4) return;
+    aiTimer = 0;
+
+    for (const f of ['enemy', 'enemy2']) {
+      const myCastles = castles.filter(c => c.faction === f);
+      if (myCastles.length === 0) continue;
+
+      // Upgrade economy/defense/barracks
+      for (const c of myCastles) {
+        const mCost = upgradeCost(c.mine, 80);
+        const wCost = upgradeCost(c.wall, 90);
+        const bCost = upgradeCost(c.barracks, 100);
+        if (gold[f] >= mCost && c.mine < 4 && Math.random() < 0.45) {
+          gold[f] -= mCost; c.mine++;
+        } else if (gold[f] >= wCost && c.wall < 3 && Math.random() < 0.25) {
+          gold[f] -= wCost; c.wall++;
+        } else if (gold[f] >= bCost && c.barracks < 3 && Math.random() < 0.25) {
+          gold[f] -= bCost; c.barracks++;
+        } else if (gold[f] >= UNITS.siege.cost && c.barracks >= 2 && Math.random() < 0.2) {
+          gold[f] -= UNITS.siege.cost; c.units.siege++;
+        } else if (gold[f] >= UNITS.archer.cost && Math.random() < 0.4) {
+          gold[f] -= UNITS.archer.cost; c.units.archer++;
+        } else if (gold[f] >= UNITS.infantry.cost && Math.random() < 0.6) {
+          gold[f] -= UNITS.infantry.cost; c.units.infantry++;
+        }
+      }
+
+      // Launch attack if strong enough
+      const attacker = myCastles.sort((a,b) => totalUnits(b) - totalUnits(a))[0];
+      if (attacker && totalUnits(attacker) >= 14) {
+        const neighbors = castles.filter(t => t.faction !== f && isConnected(attacker.id, t.id));
+        if (neighbors.length > 0) {
+          neighbors.sort((a,b) => totalUnits(a) - totalUnits(b));
+          const target = neighbors[0];
+          if (totalUnits(attacker) * 0.6 > totalUnits(target) * 0.85) {
+            sendArmy(attacker, target, 0.65);
+          }
+        }
+      }
+    }
+  }
+
+  function update(dt) {
+    if (paused || gameOver) return;
+    const step = dt * speed;
+    waveTime += step;
+
+    // Economy & Barracks auto-production & Tower fire
+    for (const c of castles) {
+      if (c.faction !== 'neutral') {
+        gold[c.faction] += mineIncome(c) * step;
+        // Passive barracks recruitment
+        const trainRate = 0.09 + (c.barracks - 1) * 0.06;
+        c.trainAcc += trainRate * step;
+        if (c.trainAcc >= 1) {
+          c.trainAcc -= 1;
+          c.units.infantry += 1;
+        }
+      }
+      if (c.hitFlash > 0) c.hitFlash = Math.max(0, c.hitFlash - step);
+
+      // Defensive tower shoots incoming enemy armies
+      c.towerCd -= step;
+      if (c.towerCd <= 0 && c.wall >= 1 && c.faction !== 'neutral') {
+        const cp = getPos(c);
+        const threat = armies.find(a => a.toId === c.id && a.faction !== c.faction && a.progress > 0.45);
+        if (threat) {
+          c.towerCd = Math.max(0.55, 1.4 - c.wall * 0.2);
+          const pFrom = getPos(castles[threat.fromId]);
+          const tx = pFrom.x + (cp.x - pFrom.x) * threat.progress;
+          const ty = pFrom.y + (cp.y - pFrom.y) * threat.progress;
+          projectiles.push({
+            x: cp.x, y: cp.y, tx, ty, progress: 0, color: FACTION_META[c.faction].light
+          });
+          // Small attrition damage
+          if (threat.units.infantry > 0 && Math.random() < 0.3 + c.wall * 0.12) {
+            threat.units.infantry -= 1;
+          } else if (threat.units.archer > 0 && Math.random() < 0.25) {
+            threat.units.archer -= 1;
+          }
+        }
+      }
+    }
+
+    // Move armies
+    for (let i = armies.length - 1; i >= 0; i--) {
+      const a = armies[i];
+      if (a.units.infantry + a.units.archer + a.units.siege <= 0) {
+        armies.splice(i, 1);
+        continue;
+      }
+      a.progress += a.speed * step;
+      if (a.progress >= 1) {
+        armies.splice(i, 1);
+        resolveArrival(a);
+      }
+    }
+
+    // Projectiles
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      projectiles[i].progress += 3.5 * step;
+      if (projectiles[i].progress >= 1) projectiles.splice(i, 1);
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * step;
+      p.y += p.vy * step;
+      p.life -= step;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    runAI(step);
+    updateHud();
+    if (selectedId !== null) renderPanel(true);
+  }
+
+  function draw() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const w = rect.width, h = rect.height;
+
+    // Ocean gradient
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#0a2239');
+    grad.addColorStop(0.5, '#0d3150');
+    grad.addColorStop(1, '#081b2e');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle waves
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+    ctx.lineWidth = 2;
+    for (let y = 24; y < h; y += 36) {
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 24) {
+        const wy = y + Math.sin(x * 0.015 + waveTime * 1.4 + y) * 5;
+        if (x === 0) ctx.moveTo(x, wy);
+        else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+    }
+
+    // Draw routes
+    for (const [u, v] of EDGES) {
+      const p1 = getPos(castles[u]);
+      const p2 = getPos(castles[v]);
+      const isHighlighted = targetingMode && (selectedId === u || selectedId === v);
+      ctx.save();
+      ctx.beginPath();
+      ctx.setLineDash(isHighlighted ? [6, 4] : [4, 8]);
+      ctx.strokeStyle = isHighlighted ? 'rgba(56, 189, 248, 0.75)' : 'rgba(148, 163, 184, 0.25)';
+      ctx.lineWidth = isHighlighted ? 3 : 2;
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Draw Castles
+    for (const c of castles) {
+      const { x, y } = getPos(c);
+      const meta = FACTION_META[c.faction];
+      const isSel = c.id === selectedId;
+      const isTarget = targetingMode && selectedId !== null && isConnected(selectedId, c.id);
+
+      // Island base
+      ctx.beginPath();
+      ctx.arc(x, y, 30, 0, Math.PI * 2);
+      ctx.fillStyle = '#1e293b';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.stroke();
+
+      // Selection / Target ring
+      if (isSel || isTarget) {
+        ctx.beginPath();
+        ctx.arc(x, y, 35 + Math.sin(waveTime * 5) * 2, 0, Math.PI * 2);
+        ctx.strokeStyle = isSel ? '#38bdf8' : '#f59e0b';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+
+      // Castle circle
+      ctx.beginPath();
+      ctx.arc(x, y, 22, 0, Math.PI * 2);
+      ctx.fillStyle = c.hitFlash > 0 ? '#fef08a' : meta.color;
+      ctx.fill();
+      ctx.lineWidth = 2 + c.wall;
+      ctx.strokeStyle = meta.light;
+      ctx.stroke();
+
+      // Unit count inside
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 14px system-ui';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(totalUnits(c), x, y);
+
+      // Castle name
+      ctx.font = '600 11px system-ui';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText(c.name, x, y + 36);
+
+      // Mini building indicators above
+      ctx.font = '10px system-ui';
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText(`⛏${c.mine} 🛡${c.wall} ⚔${c.barracks}`, x, y - 33);
+    }
+
+    // Draw Marching Armies
+    for (const a of armies) {
+      const p1 = getPos(castles[a.fromId]);
+      const p2 = getPos(castles[a.toId]);
+      const x = p1.x + (p2.x - p1.x) * a.progress;
+      const y = p1.y + (p2.y - p1.y) * a.progress;
+      const meta = FACTION_META[a.faction];
+      const total = a.units.infantry + a.units.archer + a.units.siege;
+
+      ctx.beginPath();
+      ctx.arc(x, y, 11, 0, Math.PI * 2);
+      ctx.fillStyle = meta.dark;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = meta.light;
+      ctx.stroke();
+
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 10px system-ui';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(total, x, y);
+    }
+
+    // Projectiles
+    for (const p of projectiles) {
+      const x = p.x + (p.tx - p.x) * p.progress;
+      const y = p.y + (p.ty - p.y) * p.progress;
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+    }
+
+    // Particles
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function updateHud() {
+    const myCastles = castles.filter(c => c.faction === 'ally');
+    const income = myCastles.reduce((s, c) => s + mineIncome(c), 0);
+    const armyTotal = myCastles.reduce((s, c) => s + totalUnits(c), 0) +
+                      armies.filter(a => a.faction === 'ally').reduce((s, a) => s + a.units.infantry + a.units.archer + a.units.siege, 0);
+    document.getElementById('hudGold').textContent = `🪙 ${Math.floor(gold.ally)} (+${income}/sn)`;
+    document.getElementById('hudCastles').textContent = `🏰 ${myCastles.length}/${castles.length}`;
+    document.getElementById('hudArmy').textContent = `🛡️ ${armyTotal}`;
+  }
+
+  function renderPanel(lightUpdate = false) {
+    if (selectedId === null) return;
+    const c = castles[selectedId];
+    const meta = FACTION_META[c.faction];
+    document.getElementById('selName').textContent = c.name;
+    const badge = document.getElementById('selFaction');
+    badge.textContent = meta.name;
+    badge.className = 'badge ' + c.faction;
+
+    const sendControls = document.getElementById('sendControls');
+    sendControls.style.display = c.faction === 'ally' ? 'flex' : 'none';
+    const btnAtk = document.getElementById('btnAttack');
+    btnAtk.textContent = targetingMode ? '❌ İptal' : '🚩 Hedef Seç (Sefer)';
+
+    if (lightUpdate) {
+      // Only update numbers if panel already rendered for this castle
+      const mineCost = upgradeCost(c.mine, 80);
+      const wallCost = upgradeCost(c.wall, 90);
+      const barCost = upgradeCost(c.barracks, 100);
+      const uInfo = document.getElementById('unitCounts');
+      if (uInfo) {
+        uInfo.innerHTML = `<span class="unit-pill">⚔️ Piyade: ${c.units.infantry}</span>
+          <span class="unit-pill">🏹 Okçu: ${c.units.archer}</span>
+          <span class="unit-pill">🪨 Mancınık: ${c.units.siege}</span>`;
+      }
+      const bM = document.getElementById('btnUpMine');
+      if (bM) bM.disabled = gold.ally < mineCost;
+      const bW = document.getElementById('btnUpWall');
+      if (bW) bW.disabled = gold.ally < wallCost;
+      const bB = document.getElementById('btnUpBar');
+      if (bB) bB.disabled = gold.ally < barCost;
+      const bInf = document.getElementById('btnBuyInf');
+      if (bInf) bInf.disabled = gold.ally < UNITS.infantry.cost;
+      const bArc = document.getElementById('btnBuyArc');
+      if (bArc) bArc.disabled = gold.ally < UNITS.archer.cost;
+      const bSge = document.getElementById('btnBuySge');
+      if (bSge) bSge.disabled = gold.ally < UNITS.siege.cost || c.barracks < 2;
+      return;
+    }
+
+    const body = document.getElementById('panelBody');
+    if (c.faction !== 'ally') {
+      body.innerHTML = `
+        <div class="card">
+          <h4>Garnizon & Savunma</h4>
+          <div class="row">
+            <span class="unit-pill">⚔️ Piyade: ${c.units.infantry}</span>
+            <span class="unit-pill">🏹 Okçu: ${c.units.archer}</span>
+            <span class="unit-pill">🪨 Mancınık: ${c.units.siege}</span>
+          </div>
+          <div class="bldg-sub">Sur Sv.${c.wall} (Savunma x${wallDefense(c).toFixed(2)}) • Maden Sv.${c.mine} • Kışla Sv.${c.barracks}</div>
+        </div>`;
+      return;
+    }
+
+    const mineCost = upgradeCost(c.mine, 80);
+    const wallCost = upgradeCost(c.wall, 90);
+    const barCost = upgradeCost(c.barracks, 100);
+
+    body.innerHTML = `
+      <div class="card">
+        <h4>Binalar (Ekonomi / Savunma / Askeri)</h4>
+        <div class="bldg-item">
+          <div class="bldg-info"><strong>⛏️ Maden Sv.${c.mine}</strong><span class="bldg-sub">+${mineIncome(c)} altın/sn</span></div>
+          <button id="btnUpMine" ${gold.ally < mineCost ? 'disabled' : ''}>Yükselt (${mineCost}g)</button>
+        </div>
+        <div class="bldg-item">
+          <div class="bldg-info"><strong>🛡️ Sur & Kule Sv.${c.wall}</strong><span class="bldg-sub">Savunma x${wallDefense(c).toFixed(2)} + Ok Atışı</span></div>
+          <button id="btnUpWall" ${gold.ally < wallCost ? 'disabled' : ''}>Yükselt (${wallCost}g)</button>
+        </div>
+        <div class="bldg-item">
+          <div class="bldg-info"><strong>⚔️ Kışla Sv.${c.barracks}</strong><span class="bldg-sub">Otomatik eğitim • Sv.2 Mancınık açar</span></div>
+          <button id="btnUpBar" ${gold.ally < barCost ? 'disabled' : ''}>Yükselt (${barCost}g)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>Ordu & Birim Eğitimi</h4>
+        <div class="row" id="unitCounts">
+          <span class="unit-pill">⚔️ Piyade: ${c.units.infantry}</span>
+          <span class="unit-pill">🏹 Okçu: ${c.units.archer}</span>
+          <span class="unit-pill">🪨 Mancınık: ${c.units.siege}</span>
+        </div>
+        <div class="row">
+          <button id="btnBuyInf" ${gold.ally < UNITS.infantry.cost ? 'disabled' : ''}>+1 Piyade (${UNITS.infantry.cost}g)</button>
+          <button id="btnBuyArc" ${gold.ally < UNITS.archer.cost ? 'disabled' : ''}>+1 Okçu (${UNITS.archer.cost}g)</button>
+          <button id="btnBuySge" ${gold.ally < UNITS.siege.cost || c.barracks < 2 ? 'disabled' : ''}>+1 Mancınık (${UNITS.siege.cost}g)</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('btnUpMine').onclick = () => { if (gold.ally >= mineCost) { gold.ally -= mineCost; c.mine++; renderPanel(); } };
+    document.getElementById('btnUpWall').onclick = () => { if (gold.ally >= wallCost) { gold.ally -= wallCost; c.wall++; renderPanel(); } };
+    document.getElementById('btnUpBar').onclick = () => { if (gold.ally >= barCost) { gold.ally -= barCost; c.barracks++; renderPanel(); } };
+    document.getElementById('btnBuyInf').onclick = () => { if (gold.ally >= UNITS.infantry.cost) { gold.ally -= UNITS.infantry.cost; c.units.infantry++; renderPanel(); } };
+    document.getElementById('btnBuyArc').onclick = () => { if (gold.ally >= UNITS.archer.cost) { gold.ally -= UNITS.archer.cost; c.units.archer++; renderPanel(); } };
+    document.getElementById('btnBuySge').onclick = () => { if (gold.ally >= UNITS.siege.cost && c.barracks >= 2) { gold.ally -= UNITS.siege.cost; c.units.siege++; renderPanel(); } };
+  }
+
+  // Canvas Interaction
+  canvas.addEventListener('pointerdown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    let hit = null;
+    for (const c of castles) {
+      const p = getPos(c);
+      if (Math.hypot(p.x - x, p.y - y) <= 34) { hit = c; break; }
+    }
+    if (!hit) {
+      if (targetingMode) { targetingMode = false; renderPanel(); setBanner('Sefer iptal edildi.'); }
+      return;
+    }
+
+    if (targetingMode && selectedId !== null && hit.id !== selectedId) {
+      const from = castles[selectedId];
+      if (!isConnected(from.id, hit.id)) {
+        setBanner('Sadece bağlantılı kalelere sefer başlatabilirsiniz.');
+        return;
+      }
+      if (sendArmy(from, hit, sendRatio, sendUnitFilter)) {
+        setBanner(`${from.name} → ${hit.name} seferi başladı!`);
+      } else {
+        setBanner('Gönderilecek asker yok.');
+      }
+      targetingMode = false;
+      renderPanel();
+      return;
+    }
+
+    selectedId = hit.id;
+    targetingMode = false;
+    setBanner(`${hit.name} seçildi.`);
+    renderPanel();
+  });
+
+  // UI Buttons
+  document.querySelectorAll('.ratio-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.ratio-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      sendRatio = parseFloat(btn.dataset.ratio);
+    };
+  });
+
+  document.getElementById('btnAttack').onclick = () => {
+    targetingMode = !targetingMode;
+    setBanner(targetingMode ? 'Hedef kaleye dokunun (sarı halkalı komşular).' : 'Sefer iptal edildi.');
+    renderPanel();
+  };
+
+  document.getElementById('btnPause').onclick = () => {
+    paused = !paused;
+    document.getElementById('btnPause').textContent = paused ? 'Devam Et' : 'Duraklat';
+  };
+
+  document.getElementById('btnSpeed').onclick = () => {
+    speed = speed === 1 ? 2 : 1;
+    document.getElementById('btnSpeed').textContent = speed + 'x';
+  };
+
+  document.getElementById('btnRestart').onclick = () => {
+    initGame();
+  };
+
+  document.getElementById('btnStart').onclick = () => {
+    document.getElementById('modal').classList.add('hidden');
+    initGame();
+  };
+
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0);
+    lastTime = ts;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  resize();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
