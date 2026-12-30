@@ -96,7 +96,7 @@ const income=()=>rate('me')*(1+perk('gold')*.05);
 const power=c=>(1+c.lv.def*.25)*(c.main?2:1)*(c.owner==='me'?1+perk('def')*.03:1);
 const atk=o=>o==='me'?1+perk('atk')*.02:1;
 let msgT;function toast(s){$('msg').textContent=s;clearTimeout(msgT);msgT=setTimeout(()=>$('msg').textContent='',2500)}
-function addXp(n){S.xp+=n*CFG.xpKat;while(S.xp>=xpNeed(S.level)){S.xp-=xpNeed(S.level);const p=prize(++S.level);
+function addXp(n){S.xp+=n*CFG.xpKat;for(let i=0;i<50&&S.xp>=xpNeed(S.level);i++){S.xp-=xpNeed(S.level);const p=prize(++S.level);
  S.gold+=p.gold;S.gems+=p.gem;capital().troops+=p.army;toast('Seviye '+S.level+'! '+prizeText(p));play('win');spray(capital(),60)}}
 function march(from,to,n){const p=path(from,to);if(!p||n<1)return false;from.troops-=n;S.armies.push({owner:from.owner,n,path:p,i:0,to:to.name});if(from.owner==='me')play('march');return true}
 function arrive(a){const t=byName(a.to);
@@ -271,13 +271,13 @@ function decor(g,q,r){
     peak(x+12,y+19,17,27);peak(x-7,y+21,22,40)}
 }
 function chunk(i,j,L){
-  const key=i+','+j+','+L;let c=chunks.get(key);if(c)return c;
+  const key=i+','+j+','+L;let c=chunks.get(key);if(c){chunks.delete(key);chunks.set(key,c);return c}
   c=document.createElement('canvas');c.width=c.height=Math.ceil(CH*L);
   const g=c.getContext('2d');g.scale(L,L);g.translate(-i*CH,-j*CH);g.fillStyle='#2f93d6';g.fillRect(i*CH,j*CH,CH,CH);
   const r0=Math.floor(j*CH/45)-2,r1=Math.ceil((j+1)*CH/45)+2,q0=Math.floor(i*CH/52)-2,q1=Math.ceil((i+1)*CH/52)+2;
   [ground,coast,decor].forEach(f=>{for(let r=r0;r<=r1;r++)for(let q=q0;q<=q1;q++)if(r>=0&&r<CFG.H&&q>=0&&q<CFG.W)f(g,q,r)});
   chunks.set(key,c);cachePx+=c.width*c.height;
-  for(const [k,v] of chunks){if(cachePx<24e6||k===key)break;cachePx-=v.width*v.height;chunks.delete(k)}
+  for(const [k,v] of chunks){if(cachePx<32e6||k===key)break;cachePx-=v.width*v.height;chunks.delete(k)}
   return c;
 }
 
@@ -317,11 +317,11 @@ function drawArmy(a,now){
   box(x-18,y-52,36,17,'rgba(15,18,40,.9)');txt(fmt(a.n),x,y-39,12,'#fff');
 }
 function draw(){
-  const d=Math.min(devicePixelRatio||1,3),w=cv.clientWidth,h=cv.clientHeight;
+  const d=Math.min(devicePixelRatio||1,2),w=cv.clientWidth,h=cv.clientHeight;
   if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#2a7fc4';ctx.fillRect(0,0,cv.width,cv.height);
   const z=cam.z*d;ctx.setTransform(z,0,0,z,-cam.x*z,-cam.y*z);ctx.imageSmoothingQuality='high';
-  const L=z<.6?.5:z<1.3?1:z<2.4?2:3;
+  const L=z<.6?.5:z<1.3?1:2;
   for(let j=Math.floor(cam.y/CH);j<=Math.floor((cam.y+h/cam.z)/CH);j++)for(let i=Math.floor(cam.x/CH);i<=Math.floor((cam.x+w/cam.z)/CH);i++)ctx.drawImage(chunk(i,j,L),i*CH,j*CH,CH+.6,CH+.6);
   const now=performance.now();
   S.armies.forEach(a=>{ctx.strokeStyle=a.owner==='me'?'#fff':COLORS[a.owner];ctx.lineWidth=3;ctx.setLineDash([6,6]);ctx.lineDashOffset=-now/60%12;ctx.beginPath();a.path.forEach(p=>{const s=pos(...p);ctx.lineTo(s.x,s.y)});ctx.stroke();ctx.setLineDash([])});
@@ -351,8 +351,14 @@ if(!S.nation)open('Milletini seç',Object.entries(NATIONS).map(([id,n])=>[n.ad,(
 if(!S.nation)[...$('box').querySelectorAll('button')].forEach((b,i)=>b.insertAdjacentHTML('afterbegin','<img src="'+[SOLDIER.me,ENG.soldier][i].src+'">'));
 const p0=pos(capital().q,capital().r);cam.x=p0.x-innerWidth/2;cam.y=p0.y-innerHeight/2;
 let last=performance.now(),uiT=0;
+let hudEls;
+function hudText(){
+ if(!hudEls){const pic=src=>{const i=new Image();i.src=src;return i},span=()=>document.createElement('span');
+  hudEls=[span(),span(),span()];$('stats').append(pic(COIN.src),hudEls[0],pic(myArt('me','soldier').src),hudEls[1],pic(GEM.src),hudEls[2]);hudEls.nation=S.nation}
+ if(hudEls.nation!==S.nation){hudEls=null;$('stats').textContent='';return}
+ [' '+fmt(S.gold)+' (+'+fmt(income())+'/sn) ',' '+fmt(mine().reduce((s,c)=>s+c.troops,0))+' ⭐'+S.level+' ',' '+fmt(S.gems)].forEach((t,i)=>{if(hudEls[i].textContent!==t)hudEls[i].textContent=t})}
 function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(S.nation&&!isOpen())step(dt);draw();
- if(now-uiT>250){uiT=now;$('stats').innerHTML=`<img src="${COIN.src}"> ${fmt(S.gold)} (+${fmt(income())}/sn) <img src="${myArt('me','soldier').src}"> ${fmt(mine().reduce((s,c)=>s+c.troops,0))} ⭐${S.level} <img src="${GEM.src}"> ${fmt(S.gems)}`}
+ if(now-uiT>250){uiT=now;hudText()}
  requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 setInterval(save,3000);addEventListener('pagehide',save);
