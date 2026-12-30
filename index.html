@@ -66,11 +66,31 @@ function wav(notes){const rate=22050,len=Math.floor(rate*.13),n=len*notes.length
  const str=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
  str(0,'RIFF');v.setUint32(4,36+n*2,true);str(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,n*2,true);
- notes.forEach((f,k)=>{for(let i=0;i<len;i++)v.setInt16(44+(k*len+i)*2,(Math.sin(6.2832*f*i/rate)>0?1:-1)*14000*(1-i/len),true)});
+ notes.forEach((f,k)=>{for(let i=0;i<len;i++)v.setInt16(44+(k*len+i)*2,Math.sin(6.2832*f*i/rate)*9000*Math.min(1,i/200)*(1-i/len)**2,true)});
  let bin='';new Uint8Array(v.buffer).forEach(x=>bin+=String.fromCharCode(x));return'data:audio/wav;base64,'+btoa(bin)}
 const WAV={};for(const k in SOUNDS)WAV[k]=wav(SOUNDS[k]);
 function play(n,report){if(S.mute)return;const done=new Audio(WAV[n]).play();
  if(done&&report)done.then(()=>toast('Ses çalındı. Duymuyorsan medya sesini aç')).catch(e=>toast('Ses engellendi: '+e.name))}
+// ===== ARKA PLAN MÜZİĞİ (Hicaz makamında, ud benzeri, 16 saniyelik döngü) =====
+let music;
+function makeMusic(){const rate=22050,beat=.5,len=rate*16,buf=new Float32Array(len);
+ const tone=(f,start,dur,vol,soft)=>{const a=Math.floor(start*rate),n=Math.floor(dur*rate);for(let i=0;i<n;i++){const t=i/rate,
+  env=soft?Math.sin(Math.PI*i/n):Math.min(1,t/.012)*Math.exp(-3.2*t)*Math.min(1,(n-i)/400),w=6.2832*f*t;
+  buf[(a+i)%len]+=(Math.sin(w)+.35*Math.sin(2*w)+.12*Math.sin(3*w))*env*vol}};
+ const D=293.66,Eb=311.13,Fs=369.99,G=392,A=440,Bb=466.16,C=523.25,D2=587.33;
+ [D,0,Fs,G,A,0,Bb,A,G,Fs,G,A,Fs,Eb,D,0,A,0,C,D2,C,Bb,A,0,G,A,Bb,G,Fs,Eb,D,0].forEach((f,i)=>{if(f)tone(f,i*beat,1.4,.22)});
+ [146.83,146.83,196,146.83].forEach((f,i)=>tone(f,i*4,4.5,.07,true));
+ const v=new DataView(new ArrayBuffer(44+len*2)),str=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+ str(0,'RIFF');v.setUint32(4,36+len*2,true);str(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+ v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,len*2,true);
+ buf.forEach((x,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*22000,true));
+ const a=new Audio(URL.createObjectURL(new Blob([v],{type:'audio/wav'})));a.loop=true;a.volume=.6;return a}
+function syncMusic(){const on=!S.mute&&!S.musicOff&&!document.hidden;
+ if(!on){if(music)music.pause();return}
+ music=music||makeMusic();if(music.paused){const p=music.play();if(p)p.catch(()=>{})}}
+// müzik ilk dokunuşta başlar (tarayıcı kuralı), sayfa gizlenince durur
+addEventListener('click',syncMusic);addEventListener('pointerup',syncMusic);document.addEventListener('visibilitychange',syncMusic);
+
 // her düğmeye basınca tık sesi
 addEventListener('click',e=>{if(e.target.closest('button'))play('click')},true);
 
@@ -152,7 +172,7 @@ const NAV=[['🎁 Sandık',()=>{const left=Math.ceil(S.chest-S.t);if(left>0)retu
  ['💎 Dükkan',shop],['🏅 Ödüller',rewards],
  ['🏰 Toplu',()=>open('Tüm kaleleri yükselt',Object.keys(UPS).map(k=>[UPS[k],()=>upgrade(mine(),k)]))],
  ['🎛️ Kaynak',resources],
- ['⚙️',()=>open('Ayarlar',[[S.mute?'🔇 Sesi aç':'🔊 Sesi kapat',()=>{S.mute=!S.mute}],['🔔 Ses testi',()=>{S.mute=false;play('win',true)}],['💾 Kaydet',()=>{save();toast('Kaydedildi')}],
+ ['⚙️',()=>open('Ayarlar',[[S.mute?'🔇 Sesi aç':'🔊 Sesi kapat',()=>{S.mute=!S.mute;syncMusic()}],['🔔 Ses testi',()=>{S.mute=false;play('win',true)}],[S.musicOff?'🎵 Müziği aç':'🎵 Müziği kapat',()=>{S.musicOff=!S.musicOff;syncMusic()}],['💾 Kaydet',()=>{save();toast('Kaydedildi')}],
   ['Oyunu sıfırla',reset]])]];
 NAV.forEach(([label,fn])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{if(!ended&&S.nation)fn()};$('nav').append(b)});
 
