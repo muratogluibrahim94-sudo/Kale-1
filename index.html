@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Osmanlı</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b2142">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#2a7fc4;font:15px sans-serif;user-select:none;-webkit-user-select:none}
@@ -46,13 +51,67 @@ button{background:#e9a923;border:2px solid #5a3a0a;border-radius:10px;padding:11
 #nav button:nth-child(2){left:calc(50% - 100px)}#nav button:nth-child(4){left:calc(50% - 29px)}#nav button:nth-child(5){left:calc(50% + 42px)}#nav button:nth-child(3){top:110px}}
 #msg{bottom:calc(92px + env(safe-area-inset-bottom))}
 button{box-shadow:0 3px 0 #1b1e2b}#box{background:#3f4560;border:3px solid #a9adca;box-shadow:0 0 0 3px #1b1e2b}
+#stats>div:nth-child(-n+2){flex-basis:100%}
+#stats>div{background:none;border:0;padding:2px 4px;text-shadow:0 1px 2px #000,0 0 4px #000}
+#stats .plus{display:flex;flex-direction:row;flex-wrap:wrap;gap:0 5px;font-size:11px;font-weight:bold;color:#8dff8d;white-space:normal}
+.plus em{font-style:normal;white-space:nowrap}
+/* yatay telefon düzeni */
+#stats{margin-right:124px;max-width:none}
+#stats>div,#stats>div:nth-child(-n+2){flex:0 1 auto}
+#nav button:nth-child(n){bottom:auto}
+#nav button:nth-child(2),#nav button:nth-child(4),#nav button:nth-child(5),#nav button:nth-child(6),#nav button:nth-child(8),#nav button:nth-child(9){top:auto;bottom:calc(10px + env(safe-area-inset-bottom))}
+#nav button:nth-child(8){left:calc(10px + env(safe-area-inset-left))}
+#nav button:nth-child(2){left:calc(50% - 134px)}#nav button:nth-child(4){left:calc(50% - 66px)}#nav button:nth-child(5){left:calc(50% + 2px)}#nav button:nth-child(9){left:calc(50% + 70px)}
+#nav button:nth-child(6){left:auto;right:calc(10px + env(safe-area-inset-right))}
+#nav button:nth-child(3){top:110px;left:10px}
+#nav button:nth-child(1),#nav button:nth-child(7){top:calc(6px + env(safe-area-inset-top));bottom:auto}
+#nav button[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:-8px;right:-6px;min-width:20px;border-radius:10px;background:#d8333f;font:bold 12px/20px sans-serif}
+#rot{display:none;position:fixed;inset:0;z-index:9;background:#1b2142;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;font-size:20px}
+@media(orientation:portrait) and (pointer:coarse){#rot{display:flex}}
+#inv{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);align-items:center;justify-content:center;overflow:hidden;color:#fff}
+#panel{z-index:5}#msg{z-index:6}#inv{z-index:4}
+#invbox{flex:none;position:relative;width:780px;height:350px;background:#33241a;border:4px solid #7a5530;border-radius:14px;box-shadow:0 0 0 3px #1d130c;margin-top:14px;font-weight:bold}
+#invbox>*{position:absolute}#invbox button{padding:0;box-shadow:none;color:#fff;font-weight:bold}
+#invbox h2{left:270px;top:-22px;width:240px;margin:0;text-align:center;font-size:24px;line-height:38px;background:#3f4fc0;border:3px solid #27307a;border-radius:8px 8px 40% 40%}
+#ix{right:6px;top:6px;width:32px;height:32px;background:#d8333f;border-color:#5a0f14}
+#sl{left:110px;top:8px;margin:0;font-size:13px;color:#ffc48a}
+#tabs{left:12px;top:40px;right:12px;display:flex;gap:6px}
+#tabs button{height:44px;background:#5d5048;border:2px solid #2a1d13;border-radius:8px}
+#tabs .set{width:44px}#tabs .tab{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px}
+#tabs button.on{background:#9a938d;border-bottom:4px solid #ffd45c}#tabs svg{width:30px;height:30px;vertical-align:middle}
+#eq{left:12px;top:96px;width:214px;height:242px;display:grid;grid-template-columns:repeat(3,56px);grid-auto-rows:56px;gap:4px 12px;justify-content:center;align-content:center;background:#2b2023;border:2px solid #4a3a35;border-radius:10px}
+#invbox .slot{position:relative;width:56px;height:56px;border:3px solid #221a18;border-radius:9px;background:#3b2e2c}
+#invbox .r0{background:#8f8f95}#invbox .r1{background:#2f6fd6}#invbox .r2{background:#8a34c4}
+.slot svg{width:40px;height:40px}.slot.empty svg{filter:grayscale(1);opacity:.35}
+.slot u{position:absolute;top:-10px;left:0;right:0;color:#ffd21f;text-decoration:none;text-shadow:0 0 2px #000}
+.slot small{position:absolute;bottom:0;right:3px;font-size:10px;text-shadow:0 0 3px #000,0 0 3px #000}
+#st{left:236px;top:96px;width:112px;display:flex;flex-direction:column;gap:5px}
+#st div{display:flex;align-items:center;justify-content:space-around;height:37px;background:#47352a;border-radius:6px}#st svg{width:28px;height:28px}
+#bag{left:358px;top:96px;right:12px;height:194px;overflow-y:auto;display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px;padding:12px 8px 8px;background:#241811;border:3px solid #8a5a2a;border-radius:8px;touch-action:pan-y}
+#bag p{margin:0;color:#c9b8a8;font-weight:normal}
+#ef{left:236px;bottom:10px;font-size:15px;white-space:nowrap}#ef svg{width:20px;height:20px;vertical-align:middle}
+#act{left:358px;right:12px;bottom:8px;display:flex;gap:8px}
+#act button{flex:1;height:38px;border:2px solid #221408;border-radius:7px;font-size:14px}
+#brk{background:#c92f37}#auto2{background:#e9a923}#sv{background:#3d6b2c}
+#stats>div:nth-child(3){cursor:pointer}
+#box.wide{max-width:520px}.hint{margin:4px 0;font-size:11px;color:#cfd6e4}
+#cs{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 0;margin-top:4px}
+.cc{flex:0 0 82%;scroll-snap-align:center;border:3px solid;border-radius:12px;padding:8px;background:#262b40}
+.cc h3{margin:0;font-size:16px}.c0{border-color:#8f8f95}.c1{border-color:#2f6fd6}.c2{border-color:#8a34c4}.c3{border-color:#ffb31f}
+.rl{margin:6px 0 2px;font-size:12px}.ir{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+#box .ir button{display:block;width:100%;margin:0;padding:1px;box-shadow:none;border:1px solid #111;border-radius:6px;aspect-ratio:1}
+.it svg{width:100%;height:100%}.it.big{display:inline-block;width:72px;height:72px;border-radius:10px;padding:6px}
+#box .r0,.it.r0{background:#8f8f95}#box .r1,.it.r1{background:#2f6fd6}#box .r2,.it.r2{background:#8a34c4}#box .r3,#invbox .r3,.it.r3{background:#e08a00}
+#msg{padding:0 8px}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="top"><div id="stats"></div><div id="nav"></div></div>
 <div id="panel"><div id="box"></div></div>
+<div id="inv"><div id="invbox"></div></div>
 <div id="msg"></div>
+<div id="rot">📱↻<br>Telefonu yan çevir<button id="full">Tam ekran yatay oyna</button></div>
 <script>
 // ===== 1. AYARLAR (dengeyi buradan değiştir) =====
 const CFG={W:320,H:220,HEX:30,speed:.18,xpKat:1,troopRate:.2,aiEvery:14,aiGrace:180,key:'osmanli-v2'};
@@ -91,7 +150,7 @@ const prizeText=p=>'💰'+p.gold+' 💎'+p.gem+(p.army?' 💂'+p.army:'');
 
 // ===== DURUM VE KAYIT =====
 const $=id=>document.getElementById(id);
-let S={nation:null,gold:500,gems:5,xp:0,level:1,wins:0,t:0,shield:0,chest:10,perks:{},mute:false,won:false,c:{},armies:[]};
+let S={nation:null,gold:500,gems:5,xp:0,level:1,wins:0,t:0,shield:0,chest:10,perks:{},chests:0,items:{},mute:false,won:false,c:{},armies:[]};
 const castles=LIST.map(([name,q,r,owner,troops,main])=>({name,q,r,owner,troops,main:!!main,lv:{gold:0,troop:0,def:0}}));
 const byName=n=>castles.find(c=>c.name===n),capital=()=>castles[MP==='guest'?2:0];
 let MP=null,conn=null,peer=null,p2gold=0,netT=0; // karşılaşma: 'host' ya da 'guest'
@@ -99,7 +158,27 @@ let noSave=false;
 function save(){if(noSave||!S.nation)return;castles.forEach(c=>S.c[c.name]=[c.owner,c.troops,c.lv]);try{localStorage.setItem(CFG.key,JSON.stringify(S))}catch(e){}}
 // kayıt isimle yüklenir: yeni kale veya ayar eklesen de eski kayıt bozulmaz
 try{const d=JSON.parse(localStorage.getItem(CFG.key));if(d){Object.assign(S,d);castles.forEach(c=>{const v=S.c[c.name];if(v){[c.owner,c.troops]=v;Object.assign(c.lv,v[2])}})}}catch(e){}
-const perk=k=>S.perks[k]||0;
+const perk=k=>S.perks[k]||0,item=st=>(S.gear||[]).reduce((t,g)=>S.eq[SLOTS[g.s].st==st?g.s:'']===g.id?t+gval(g):t,0);
+const speedMul=()=>1+perk('speed')*.05+item('spd')*.01;
+// ===== EŞYALAR =====
+const SLOTS={ring:{ad:'Yüzük',st:'gold'},helm:{ad:'Kask',st:'def'},medal:{ad:'Madalya',st:'prod'},axe:{ad:'Balta',st:'atk'},armor:{ad:'Zırh',st:'def'},shield:{ad:'Kalkan',st:'def'},boot:{ad:'Çizme',st:'spd'}};
+const RARAD=['Normal','Destansı','Epik','Efsanevi'],BASE=[2,6,10,15];
+const gval=g=>BASE[g.r]+g.v;
+const VAR={ring:['Bakır Yüzük','Gümüş Yüzük','Mühür Yüzüğü','Hünkâr Yüzüğü'],helm:['Deri Başlık','Demir Miğfer','Sipahi Miğferi','Paşa Miğferi'],
+ medal:['Hizmet Nişanı','Gaza Nişanı','Mecidiye Nişanı','İmtiyaz Nişanı'],axe:['Oduncu Baltası','Demir Balta','Cenk Baltası','Yeniçeri Teberi'],
+ armor:['Keçe Yelek','Zincir Zırh','Sipahi Zırhı','Paşa Zırhı'],shield:['Ahşap Kalkan','Deri Kalkan','Demir Kalkan','Tuğralı Kalkan'],
+ boot:['Keçe Çizme','Deri Çizme','Süvari Çizmesi','Akıncı Çizmesi']};
+const gname=g=>RARAD[g.r]+' '+VAR[g.s][g.v];
+// sandıklar: fiyat (elmas) ve çıkma ihtimali % [normal, destansı, epik, efsanevi]
+const CHESTS=[{ad:'Normal Sandık',fiyat:5,p:[75,20,4.5,.5]},{ad:'Destansı Sandık',fiyat:12,p:[40,45,13,2]},
+ {ad:'Epik Sandık',fiyat:25,p:[15,40,40,5]},{ad:'Efsanevi Sandık',fiyat:50,p:[5,27,60,8]}];
+function addGear(s,r,v){const g={id:++S.nid,s,r,v};S.gear.push(g);return g}
+function fixGear(){S.gear=S.gear||[];S.eq=S.eq||{};S.sets=S.sets||{};S.set=S.set||0;S.nid=S.nid||0;S.efsun=S.efsun||0;
+ // eski kayıttaki eşyalar yeni envantere taşınır
+ for(const [k,n] of Object.entries(S.items||{})){const slot=k==='bag'?'ring':k;for(let i=0;i<n;i++){const g=addGear(slot,0,1);if(!S.eq[slot])S.eq[slot]=g.id}}S.items={};
+ // eski eşyalar en az eski gücünde kalır
+ for(const g of S.gear)if(g.v===undefined)g.v=g.r===0?1:0}
+fixGear();
 
 // ===== SES (her ses küçük bir WAV dosyası olarak üretilir) =====
 const SOUNDS={click:[660],coin:[988,1319],march:[330,440],battle:[220,165,130],win:[523,659,784,1047],lose:[392,311,196]};
@@ -149,37 +228,42 @@ function path(a,b){const start=a.q+','+a.r,prev={[start]:null},Q=[[a.q,a.r]];
  return null}
 
 // ===== KURALLAR =====
-const lvCost=(k,l)=>Math.floor(k==='gold'?40*Math.pow(1.18,l):60*Math.pow(1.25,l));
+const lvCost=(k,l)=>Math.floor(k==='gold'?40*Math.pow(1.15,l):60*Math.pow(1.21,l));
 const upCost=(c,k)=>lvCost(k,c.lv[k]);
+// altın madeni: kale başına gelir
+const goldRate=l=>2+l*1.5,dec=n=>n<1000?String(Math.round(n*10)/10).replace('.',','):fmt(n);
 const mine=()=>castles.filter(c=>c.owner==='me');
-const rate=o=>castles.reduce((s,c)=>c.owner===o?s+1+c.lv.gold:s,0);
-const income=()=>rate('me')*(1+perk('gold')*.05);
-// ana kalelerin surları savunmayı 2 katına çıkarır
-const power=c=>(1+c.lv.def*.25)*(c.main?2:1)*(c.owner==='me'?1+perk('def')*.03:1);
-const atk=o=>o==='me'?1+perk('atk')*.02:1;
+const rate=o=>castles.reduce((s,c)=>c.owner===o?s+goldRate(c.lv.gold):s,0);
+const income=()=>rate('me')*(1+perk('gold')*.05+item('gold')*.01)+(S.eq.ring?1:0);
+// kalenin kendi savunması (asker gücü cinsinden): yalnızca Savunma seviyesiyle artar, ana kaleler daha güçlü
+const wallBase=(l,main)=>main?250+l*50:20+l*20;
+const power=c=>c.owner==='me'?1+perk('def')*.03+item('def')*.01:1; // dükkan + kask
+const wall=c=>wallBase(c.lv.def,c.main)*power(c);
+const defense=c=>wall(c)+c.troops*power(c); // kale + içindeki askerler
+const atk=o=>o==='me'?1+perk('atk')*.02+item('atk')*.01:1;
 let msgT;function toast(s){$('msg').textContent=s;clearTimeout(msgT);msgT=setTimeout(()=>$('msg').textContent='',2500)}
 function addXp(n){S.xp+=n*CFG.xpKat;for(let i=0;i<50&&S.xp>=xpNeed(S.level);i++){S.xp-=xpNeed(S.level);const p=prize(++S.level);
- S.gold+=p.gold;S.gems+=p.gem;capital().troops+=p.army;toast('Seviye '+S.level+'! '+prizeText(p));play('win');spray(capital(),60)}}
+ S.gold+=p.gold;S.gems+=p.gem;capital().troops+=p.army;S.chests++;toast('Seviye '+S.level+'! '+prizeText(p)+' 🎁 Sandık');play('win');spray(capital(),60)}}
 function march(from,to,n){if(MP==='guest'){conn.send({t:'send',c:castles.indexOf(from),to:castles.indexOf(to),n});return true}const p=path(from,to);if(!p||n<1)return false;from.troops-=n;S.armies.push({owner:from.owner,n,path:p,i:0,to:to.name});if(from.owner==='me')play('march');return true}
 function arrive(a){const t=byName(a.to);
  if(t.owner===a.owner){t.troops+=a.n;return}
- const an=a.n*atk(a.owner),def=t.troops*power(t),involved=a.owner==='me'||t.owner==='me';
+ const an=a.n*atk(a.owner),def=defense(t),involved=a.owner==='me'||t.owner==='me';
  if(involved){play('battle');spray(t,25);if(t.main)cv.animate([{transform:'translate(8px,-5px)'},{transform:'translate(-8px,5px)'},{transform:'none'}],{duration:300})}
  if(a.owner==='me')addXp(Math.floor(Math.min(an,def)));
  if(an>def){t.troops=Math.ceil((an-def)/atk(a.owner));t.owner=a.owner;
   if(a.owner==='me'){S.wins++;const g=S.wins%5?3:13;S.gems+=g;S.gold+=perk('loot')*50;addXp(20);play('win');spray(t,60);toast(t.name+' fethedildi! +'+g+' 💎')}
   else toast(t.name+' düşman eline geçti')}
- else{t.troops=Math.max(1,Math.ceil((def-an)/power(t)));if(a.owner==='me')toast(t.name+' dayandı')}}
+ else{t.troops=Math.min(t.troops,Math.ceil((def-an)/power(t)));if(a.owner==='me')toast(t.name+' dayandı')}}
 function ai(o){const own=castles.filter(c=>c.owner===o);if(!byName(o==='red'?'Kızıl Kale':'Mor Kale')||!own.some(c=>c.main))return;
  const c=own[Math.floor(Math.random()*own.length)];c.lv[['troop','def','gold'][Math.floor(Math.random()*3)]]+=Math.random()<.4?1:0;
  const from=own.sort((a,b)=>b.troops-a.troops)[0],n=Math.floor(from.troops*.75);
- const target=castles.filter(t=>{if((MP&&t.main)||t.owner===o||(t.owner==='me'&&S.t<S.shield))return false;if(t===capital()&&S.t<CFG.aiGrace)return false;return n>t.troops*power(t)*1.1})
+ const target=castles.filter(t=>{if((MP&&t.main)||t.owner===o||(t.owner==='me'&&S.t<S.shield))return false;if(t===capital()&&S.t<CFG.aiGrace)return false;return n>defense(t)*1.1})
   .sort((a,b)=>Math.hypot(a.q-from.q,a.r-from.r)-Math.hypot(b.q-from.q,b.r-from.r))[0];
  if(target&&march(from,target,n)&&target===capital()){toast('⚠️ Başkentin kuşatma altında!');play('lose')}}
 let aiT=0,ended=false;
 function step(dt){if(ended)return;S.t+=dt;S.gold+=income()*dt;
- castles.forEach(c=>{if(c.owner!=='neutral')c.troops+=CFG.troopRate*(1+c.lv.troop*.4)*(c.owner==='me'?1+perk('prod')*.05:1)*dt});
- S.armies.forEach(a=>a.i+=CFG.speed*(a.owner==='me'?1+perk('speed')*.05:1)*dt);
+ castles.forEach(c=>{if(c.owner!=='neutral')c.troops+=CFG.troopRate*(1+c.lv.troop*.4)*(c.owner==='me'?1+perk('prod')*.05+item('prod')*.01:1)*dt});
+ S.armies.forEach(a=>a.i+=CFG.speed*(a.owner==='me'?speedMul():1)*dt);
  const done=S.armies.filter(a=>a.i>=a.path.length-1);S.armies=S.armies.filter(a=>a.i<a.path.length-1);done.forEach(arrive);
  if((aiT+=dt)>CFG.aiEvery){aiT=0;ai('red');ai('purple')}
  if(capital().owner!=='me')finish(false);
@@ -190,11 +274,11 @@ const fmt=n=>{n=Math.floor(n);if(n<1000)return''+n;const U=['bin','milyon','mily
  let i=-1;while(n>=999.95&&i<U.length-1){n/=1000;i++}return(n>=1e6?n.toExponential(1):String(Math.round(n*10)/10).replace('.',','))+' '+U[i]};
 // kale seviyesi: üç geliştirmenin ortalaması
 const castleLevel=c=>Math.floor((c.lv.gold+c.lv.troop+c.lv.def)/3)+1;
-// savunma puanı: her asker 100 puan, surlar ve geliştirmeler çarpar
-const defPoints=c=>Math.floor(c.troops)*100*power(c);
+// kalenin kendi savunma puanı (askerlerden bağımsız)
+const defPoints=c=>Math.round(wall(c)*100);
 function levelList(){open('Kale seviye listesi',[]);let h='<p>Seviye = üç geliştirmenin ortalaması</p>';
  for(let L=1;L<=30;L++){const cost=lvCost('gold',L-1)+lvCost('troop',L-1)+lvCost('def',L-1);
-  h+='<p><b>Seviye '+L+'</b><br>💰 '+L+'/sn · 💂 x'+(1+(L-1)*.4).toFixed(1)+'<br>Sonraki seviye: 💰 '+fmt(cost)+'</p>'}
+  h+='<p><b>Seviye '+L+'</b><br>💰 '+dec(goldRate(L-1))+'/sn · 💂 x'+(1+(L-1)*.4).toFixed(1)+' · 🛡️ '+fmt(wallBase(L-1)*100)+'<br>Sonraki seviye: 💰 '+fmt(cost)+'</p>'}
  $('box').lastChild.insertAdjacentHTML('beforebegin',h)}
 function resources(){open('Kaynak ekle',[]);
  $('box').firstChild.insertAdjacentHTML('afterend','<p><input id="amt" type="text" inputmode="numeric" placeholder="Miktarı yaz"></p>');
@@ -202,24 +286,28 @@ function resources(){open('Kaynak ekle',[]);
   const b=document.createElement('button');b.textContent=label;b.onclick=()=>{const n=Number($('amt').value.replace(/[\s.,]/g,''));
    if(!(n>0)||!isFinite(n))return toast('Bir sayı yaz');add(n);close();play('coin');save();toast('+'+fmt(n)+' eklendi')};$('box').lastChild.before(b)})}
 let selected=null;
-function open(title,buttons,closable=true){$('box').innerHTML='<b>'+title+'</b>';if(closable)buttons=[...buttons,['Kapat',()=>{}]];
+function open(title,buttons,closable=true){$('panel').dataset.lock=closable?'':'1';$('box').classList.remove('wide');$('box').innerHTML='<b>'+title+'</b>';if(closable)buttons=[...buttons,['Kapat',()=>{}]];
  buttons.forEach(([label,fn])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{close();fn()};$('box').append(b)});$('panel').style.display='flex'}
 const close=()=>$('panel').style.display='none';
-const isOpen=()=>$('panel').style.display==='flex';
+let downOn=null;addEventListener('pointerdown',e=>downOn=e.target,true);
+$('panel').onclick=e=>{if(e.target===$('panel')&&downOn===e.target&&!$('panel').dataset.lock){close();selected=null}};
+const isOpen=()=>$('panel').style.display==='flex'||$('inv').style.display==='flex';
 function reset(){open('Oyun sıfırlansın mı?',[['Evet, sıfırla',()=>{noSave=true;try{localStorage.removeItem(CFG.key)}catch(e){}location.reload()}]])}
 function finish(win){ended=true;play(win?'win':'lose');save();
  open(win?'🏆 Zafer! İki düşman başkenti de senin.':'💀 Yenilgi! Başkentin düştü.',[...(win?[['Oynamaya devam et',()=>ended=false]]:[]),['Yeni oyun',()=>{noSave=true;try{localStorage.removeItem(CFG.key)}catch(e){}location.reload()}]],false)}
-function shop(){open('Elmas dükkanı 💎 '+S.gems,SHOP.map(i=>[i.ad()+' · 💎'+i.fiyat(),()=>{const p=i.fiyat();if(S.gems<p)toast('Yetersiz elmas');else{S.gems-=p;i.al();play('coin');save()}shop()}]))}
+function shop(){open('Elmas dükkanı 💎 '+S.gems,SHOP.map(i=>[i.ad()+' · 💎'+i.fiyat(),()=>{const p=i.fiyat();if(S.gems<p)toast('Yetersiz elmas');else{S.gems-=p;i.al();play('coin');save()}shop()}]));
+ const b=document.createElement('button');b.textContent='🎁 Sandık al';b.onclick=chestShop;$('box').firstChild.after(b)}
 function rewards(){open('Seviye ödülleri (XP '+Math.floor(S.xp)+'/'+xpNeed(S.level)+')',[]);
- for(let l=S.level+1;l<=S.level+20;l++)$('box').lastChild.insertAdjacentHTML('beforebegin','<p>Seviye '+l+': '+prizeText(prize(l))+'</p>')}
+ for(let l=S.level+1;l<=S.level+20;l++)$('box').lastChild.insertAdjacentHTML('beforebegin','<p>Seviye '+l+': '+prizeText(prize(l))+' 🎁1</p>')}
 const UPS={gold:'💰 Gelir',troop:'💂 Üretim',def:'🛡️ Savunma'};
 function upgrade(list,k){if(MP==='guest'){list.forEach(c=>conn.send({t:'up',c:castles.indexOf(c),k}));return}let n=0;list.sort((a,b)=>upCost(a,k)-upCost(b,k)).forEach(c=>{const p=upCost(c,k);if(S.gold>=p){S.gold-=p;c.lv[k]++;n++;spray(c,12)}});if(n)play('coin');else toast('Yetersiz altın')}
 function sendMenu(from,to){const max=Math.floor(from.troops);if(max<1)return toast('Yeterli asker yok');
  const route=path(from,to);if(!route)return toast('Oraya yol yok');
- const own=to.owner===from.owner,secs=(route.length-1)/(CFG.speed*(1+perk('speed')*.05));
+ $('panel').dataset.lock='';$('box').classList.remove('wide');
+ const own=to.owner===from.owner,secs=(route.length-1)/(CFG.speed*speedMul());
  // hedefin yol boyunca ürettiği asker de hesaba katılır
  const grow=to.owner==='neutral'?0:CFG.troopRate*(1+to.lv.troop*.4)*secs;
- const need=own?0:Math.floor((to.troops+grow)*power(to)/atk('me'))+1;
+ const need=own?0:Math.floor((wall(to)+(to.troops+grow)*power(to))/atk('me'))+1;
  const name=to===capital()?NATIONS[S.nation].baskent:to.name;
  $('box').innerHTML=`<b>${name} kalesine asker gönder</b><p>Sv ${castleLevel(to)} · 🛡️ ${fmt(defPoints(to))} · ⏱ ${Math.ceil(secs)} sn</p><p id="need"></p><div id="big"></div><input id="rng" type="range" min="1" max="${max}"><div class="row">${[25,50,75,100].map(v=>`<button data-p="${v}">%${v}</button>`).join('')}</div><div class="row"><button class="red" id="no">Vazgeç</button><button id="ok">Gönder</button></div>${need?'<button id="auto">Gereken kadar seç</button>':''}`;
  const r=$('rng'),upd=()=>{const v=+r.value;$('big').textContent='💂 '+fmt(v)+' / '+fmt(max)+'  (%'+Math.round(v/max*100)+')';
@@ -231,13 +319,68 @@ function sendMenu(from,to){const max=Math.floor(from.troops);if(max<1)return toa
  $('no').onclick=()=>{close();selected=null};
  $('ok').onclick=()=>{close();if(from.owner==='me')march(from,to,Math.min(+r.value,Math.floor(from.troops)));selected=null};
  $('panel').style.display='flex'}
+const addLine=h=>$('box').lastChild.insertAdjacentHTML('beforebegin',h);
+let invTab='gear';
+const GI={ring:'ring',helm:'helm',medal:'medal',axe:'axe',armor:'armor',shield:'shield',boot:'boot'};
+const STATS=[['atk','swords'],['def','shield'],['spd','boot'],['gold','coin'],['prod','helm']];
+const gearBtn=(g,star)=>'<button class="slot r'+g.r+'" data-id="'+g.id+'" title="'+gname(g)+'">'+(star?'<u>★</u>':'')+SV(IC[GI[g.s]])+'<small>+%'+gval(g)+'</small></button>';
+function inventory(){fixGear();$('inv').style.display='flex';drawInv()}
+function drawInv(){const worn=Object.values(S.eq),byId=id=>S.gear.find(g=>g.id===id);
+ const slot=k=>{const g=byId(S.eq[k]);return g?gearBtn(g,true):'<button class="slot empty" title="'+SLOTS[k].ad+'">'+SV(IC[GI[k]])+'</button>'};
+ const bag=invTab==='use'?(S.chests?'<button class="slot r1" id="chest">'+SV(IC.prize)+'<small>'+S.chests+'</small></button>':'<p>Sandık yok. Her seviye atladığında bir sandık gelir.</p>')
+  :(S.gear.filter(g=>!worn.includes(g.id)).sort((a,b)=>gval(b)-gval(a)).map(g=>gearBtn(g)).join('')||'<p>Kuşanılacak eşya yok.</p>');
+ $('invbox').innerHTML='<h2>Envanter</h2><button id="ix">✕</button><p id="sl">Ekipman Setleri:</p><div id="tabs">'
+  +['gem','swords','shield','boot','coin','helm'].map((k,i)=>'<button class="set'+(S.set===i?' on':'')+'" data-set="'+i+'">'+SV(IC[k])+'</button>').join('')
+  +'<button class="tab'+(invTab==='use'?' on':'')+'" data-tab="use">'+SV(IC.potion)+'Tüketilebilir</button><button class="tab'+(invTab==='gear'?' on':'')+'" data-tab="gear">'+SV(IC.armor)+'Kuşanılır</button></div>'
+  +'<div id="eq">'+['ring','helm','medal','axe','armor','shield','','boot'].map(k=>k?slot(k):'<span></span>').join('')+'</div>'
+  +'<div id="st">'+STATS.map(([k,ic])=>'<div>'+SV(IC[ic])+'<b>+%'+item(k)+'</b></div>').join('')+'</div>'
+  +'<div id="bag">'+bag+'</div><div id="ef">Efsun: '+S.efsun+' '+SV(IC.gem)+'</div>'
+  +'<div id="act"><button id="brk">Otomatik Parçala</button><button id="auto2">Oto Kuşan</button><button id="sv">Kaydet</button></div>';
+ const on=(q,fn)=>$('invbox').querySelectorAll(q).forEach(e=>e.onclick=()=>fn(e));
+ const redo=()=>{save();drawInv()};
+ on('#ix',()=>{$('inv').style.display='none';save()});
+ on('[data-set]',e=>{S.set=+e.dataset.set;const set=S.sets[S.set];if(set){S.eq={};for(const k in set)if(byId(set[k]))S.eq[k]=set[k]}redo()});
+ on('[data-tab]',e=>{invTab=e.dataset.tab;drawInv()});
+ on('#eq [data-id]',e=>{const g=byId(+e.dataset.id);delete S.eq[g.s];redo()});
+ on('#bag [data-id]',e=>{const g=byId(+e.dataset.id);S.eq[g.s]=g.id;redo()});
+ on('#chest',openChest);
+ on('#auto2',()=>{for(const g of S.gear){const cur=byId(S.eq[g.s]);if(!cur||gval(g)>gval(cur))S.eq[g.s]=g.id}redo()});
+ on('#sv',()=>{S.sets[S.set]={...S.eq};toast('Set '+(S.set+1)+' kaydedildi');redo()});
+ on('#brk',()=>{const keep=new Set([...Object.values(S.eq),...Object.values(S.sets).flatMap(x=>Object.values(x))]),junk=S.gear.filter(g=>!keep.has(g.id));
+  if(!junk.length)return toast('Parçalanacak eşya yok');
+  const gain=junk.reduce((t,g)=>t+[1,3,6,10][g.r],0);
+  open(junk.length+' fazla eşya parçalansın mı? (+'+gain+' efsun)',[['Evet, parçala',()=>{S.gear=S.gear.filter(g=>keep.has(g.id));S.efsun+=gain;play('coin');redo()}]])})}
+// sandıktan her seferinde yalnızca 1 eşya çıkar
+function rollChest(t){const p=CHESTS[t].p;let x=Math.random()*100,r=0;while(r<3&&x>=p[r]){x-=p[r];r++}
+ const keys=Object.keys(SLOTS),g=addGear(keys[Math.floor(Math.random()*keys.length)],r,Math.floor(Math.random()*4));play('win');save();return g}
+// envanterdeki sandıklar (seviye ödülü) Normal Sandıktır
+function openChest(){if(S.chests<1)return;S.chests--;const g=rollChest(0);drawInv();toast('🎁 '+gname(g)+' +%'+gval(g))}
+let chestPos=0;
+function chestShop(){open('Sandıklar · 💎 '+S.gems,[]);$('box').classList.add('wide');
+ const row=(t,r)=>'<p class="rl">'+RARAD[r]+' <b>%'+String(CHESTS[t].p[r]).replace('.',',')+'</b></p><div class="ir">'
+  +Object.keys(SLOTS).map(k=>'<button class="it r'+r+'" data-k="'+k+'" data-r="'+r+'">'+SV(IC[k])+'</button>').join('')+'</div>';
+ addLine('<p class="hint">◀ kaydır ▶ · eşyaya dokun, çeşitlerini gör</p><div id="cs">'+CHESTS.map((c,t)=>'<div class="cc c'+t+'"><h3>'+c.ad+'</h3><button class="buy" data-t="'+t+'">Aç · 💎 '+c.fiyat+'</button>'+[3,2,1,0].map(r=>row(t,r)).join('')+'</div>').join('')+'</div>');
+ const cs=$('cs');cs.scrollLeft=chestPos;cs.onscroll=()=>chestPos=cs.scrollLeft;
+ cs.querySelectorAll('.it').forEach(e=>e.onclick=()=>{const k=e.dataset.k,r=+e.dataset.r;toast(RARAD[r]+': '+VAR[k].map((n,v)=>n+' +%'+(BASE[r]+v)).join(' · '))});
+ cs.querySelectorAll('.buy').forEach(e=>e.onclick=()=>{const t=+e.dataset.t,c=CHESTS[t];if(S.gems<c.fiyat)return toast('Yetersiz elmas');
+  S.gems-=c.fiyat;const g=rollChest(t);
+  open('🎁 Sandıktan çıktı!',[['Tamam',chestShop]],false);
+  addLine('<p><span class="it big r'+g.r+'">'+SV(IC[g.s])+'</span></p><p><b>'+gname(g)+'</b><br>'+SLOTS[g.s].ad+' · +%'+gval(g)+'</p>')})}
+$('inv').onclick=e=>{if(e.target===$('inv')&&downOn===e.target){$('inv').style.display='none';save()}};
+function fitInv(){$('invbox').style.transform='scale('+Math.min(innerWidth/800,innerHeight/380)+')'}
+addEventListener('resize',fitInv);fitInv();
+function spellBook(){open('📖 Büyü Kitabı: ek bonuslar',[]);
+ [['⚔️ Saldırı',perk('atk')*2+item('atk'),'%'],['🛡️ Savunma',perk('def')*3+item('def'),'%'],['💰 Altın geliri',perk('gold')*5+item('gold'),'%'],['🪙 Saniyelik altın',S.eq.ring?1:0,''],
+  ['💂 Asker üretimi',perk('prod')*5+item('prod'),'%'],['🐎 Ordu hızı',perk('speed')*5+item('spd'),'%'],['🏴 Ganimet altını',perk('loot')*50,'']]
+  .forEach(([ad,v,y])=>addLine('<p>'+ad+': <b>+'+y+v+'</b></p>'))}
 const NAV=[['💎 Dükkan',shop],['🏅 Ödüller',rewards],
  ['📜 Seviyeler',levelList],
  ['🏰 Toplu',()=>open('Tüm kaleleri yükselt',Object.keys(UPS).map(k=>[UPS[k],()=>upgrade(mine(),k)]))],
  ['🎛️ Kaynak',resources],
  ['⚔️ Eşli',roomMenu],
  ['⚙️',()=>open('Ayarlar',[[S.mute?'🔇 Sesi aç':'🔊 Sesi kapat',()=>{S.mute=!S.mute;syncMusic()}],['🔔 Ses testi',()=>{S.mute=false;play('win',true)}],[S.musicOff?'🎵 Müziği aç':'🎵 Müziği kapat',()=>{S.musicOff=!S.musicOff;syncMusic()}],['💾 Kaydet',()=>{save();toast('Kaydedildi')}],
-  ['Oyunu sıfırla',reset]])]];
+  ['Oyunu sıfırla',reset]])],
+ ['📖 Kitap',spellBook],['🎒 Çanta',inventory]];
 NAV.forEach(([label,fn])=>{const b=document.createElement('button');const [icon,word='Ayarlar']=label.split(' ');b.innerHTML='<i>'+icon+'</i><span>'+word+'</span>';b.onclick=()=>{if(!S.nation||ended)return;if(!MP)return fn();if(word==='Ayarlar')open('Karşılaşma',[['Maçtan çık',()=>location.reload()]]);else toast('Karşılaşmada kapalı')};$('nav').append(b)});
 
 // ===== KARŞI KARŞIYA (oda kuran oyunu yönetir, katılan komut gönderir) =====
@@ -256,7 +399,7 @@ function join(code){if(peer)peer.destroy();peer=new Peer();peer.on('error',netEr
  peer.on('open',()=>{conn=peer.connect('osmanli-oda-'+code,{reliable:true});conn.on('open',()=>startMatch('guest'));conn.on('data',snapshot);conn.on('close',lost)})}
 function lost(){if(!ended){ended=true;open('Bağlantı koptu',[['Ana oyuna dön',()=>location.reload()]],false)}}
 function startMatch(side){save();noSave=true;MP=side;ended=false;selected=null;aiT=0;
- Object.assign(S,{gold:500,gems:0,xp:0,level:1,t:0,shield:0,perks:{},armies:[]});p2gold=500;
+ Object.assign(S,{gold:500,gems:0,xp:0,level:1,t:0,shield:0,perks:{},chests:0,items:{},gear:[],eq:{},sets:{},set:0,efsun:0,armies:[]});p2gold=500;
  castles.forEach((c,i)=>{c.owner=LIST[i][3];c.troops=LIST[i][4];c.lv={gold:0,troop:0,def:0}});
  // iki tarafa da eşit başlangıç: başkent ve iki kale
  const home=castles[0];castles.filter(c=>c.owner==='neutral').sort((a,b)=>Math.hypot(a.q-home.q,a.r-home.r)-Math.hypot(b.q-home.q,b.r-home.r)).slice(0,2).forEach(c=>{c.owner='me';c.troops=40});
@@ -266,8 +409,8 @@ function command(m){const c=castles[m.c];if(ended||!c||c.owner!=='purple')return
  if(m.t==='up'&&m.k in c.lv){const p=upCost(c,m.k);if(p2gold>=p){p2gold-=p;c.lv[m.k]++}}
  if(m.t==='send'&&castles[m.to]){const n=Math.min(Math.floor(c.troops),Math.floor(m.n));if(n>0)march(c,castles[m.to],n)}}
 function duelArrive(a){const t=byName(a.to);if(t.owner===a.owner){t.troops+=a.n;return}
- const def=t.troops*power(t);spray(t,20);if(a.owner==='me'||t.owner==='me')play('battle');
- if(a.n>def){t.troops=Math.ceil(a.n-def);t.owner=a.owner}else t.troops=Math.max(1,Math.ceil((def-a.n)/power(t)))}
+ const def=defense(t);spray(t,20);if(a.owner==='me'||t.owner==='me')play('battle');
+ if(a.n>def){t.troops=Math.ceil(a.n-def);t.owner=a.owner}else t.troops=Math.min(t.troops,Math.ceil((def-a.n)/power(t)))}
 function sendState(over){if(conn&&conn.open)conn.send({c:castles.map(c=>[c.owner,c.troops,c.lv]),a:S.armies,gold:p2gold,t:S.t,over})}
 function duelStep(dt){if(ended)return;
  if(MP==='guest'){S.armies.forEach(a=>a.i=Math.min(a.path.length-1,a.i+CFG.speed*dt));return}
@@ -439,7 +582,7 @@ function drawUpgrades(){
   const p=pos(c.q,c.r),on=attackFrom===c;
   [['saldir','⚔️ Saldır','#c0392b',-112],['destek','🤝 Destek','#2f7d32',4]].forEach(([k,ad,renk,dx])=>{const x=p.x+dx,y=p.y-152,acik=on&&mod===k;
     box(x,y,108,40,acik?'#555':renk,'#fff');ctx.textAlign='center';txt(acik?'✖ Vazgeç':ad,x+54,y+26,16,'#fff');upBoxes.push({k,x,y,w:108,h:40})});
-  [['gold','💰','+'+(1+c.lv.gold)+'/sn'],['troop','💂','x'+(1+c.lv.troop*.4).toFixed(1)],['def','🛡️','x'+(1+c.lv.def*.25).toFixed(2)]].forEach(([k,icon,val],i)=>{
+  [['gold','💰','+'+dec(goldRate(c.lv.gold))+'/sn'],['troop','💂','x'+(1+c.lv.troop*.4).toFixed(1)],['def','🛡️','x'+(1+c.lv.def*.25).toFixed(2)]].forEach(([k,icon,val],i)=>{
     const x=p.x-CFG.HEX*1.8-124,y=p.y-100+i*82,price=upCost(c,k),ok=S.gold>=price;
     box(x,y,124,74,ok?'#e9a923':'#777','#5a3a0a');ctx.textAlign='left';
     txt(icon,x+8,y+38,30,'#000');txt(val,x+50,y+32,17,'#fff');txt('💰 '+fmt(price),x+10,y+63,16,ok?'#fff':'#ffb0b0');
@@ -496,6 +639,9 @@ cv.onwheel=e=>zoom(e.clientX,e.clientY,e.deltaY<0?1.1:.9);
 const OL='#1b1e2b';
 const SV=b=>`<svg viewBox="0 0 40 40" stroke="${OL}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${b}</svg>`;
 const IC={
+ spell:'<path d="M9 4h23v30H9q-3-1-3-4V8q0-4 3-4Z" fill="#8d55c4"/><path d="M8 34h24v-6H9q-3 3-1 6Z" fill="#f4ecd8"/><path d="M20 9l8 14H12Z" fill="none" stroke="#ffd45c"/><circle cx="20" cy="18" r="3" fill="#ffd45c"/><path d="M13 30v8l3-3 3 3v-8" fill="#c8333f"/>',
+ scroll:'<path d="M9 6h22v28H9Z" fill="#f4ecd8"/><path d="M6 6h28M6 34h28" stroke="#8a5a32" stroke-width="5"/><path d="M14 14h12M14 20h12M14 26h8" fill="none"/>',
+ boot:'<path d="M12 4h13v19l10 5q3 2 2 8H10Z" fill="#b9763f"/><path d="M10 32h27" stroke="#5a3418" stroke-width="4"/><path d="M12 10h13" stroke="#ffd45c" stroke-width="3"/>',
  shop:'<path d="M7 18h26v17H7Z" fill="#e8dcc0"/><path d="M5 8h30l3 10H2Z" fill="#e4525c"/><path d="M13 8l-2 10M20 8v10M27 8l2 10" stroke="#fff"/><path d="M16 35V24h8v11Z" fill="#8a5a32"/>',
  prize:'<path d="M8 17h24v18H8Z" fill="#f2b32c"/><path d="M6 12h28v7H6Z" fill="#ffd45c"/><path d="M20 12v23" stroke="#c8333f" stroke-width="5"/><path d="M20 12C8 12 10 1 20 12C30 1 32 12 20 12Z" fill="#e4525c"/>',
  book:'<path d="M9 4h23v30H9q-3-1-3-4V8q0-4 3-4Z" fill="#8d55c4"/><path d="M8 34h24v-6H9q-3 3-1 6Z" fill="#f4ecd8"/><path d="M19 9l3 6 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1Z" fill="#ffd45c"/>',
@@ -506,8 +652,14 @@ const IC={
  helm:'<path d="M7 36V19Q8 4 20 4t13 15v17l-8-3v-12H15v12Z" fill="#9fb4d0"/><path d="M20 4v24" stroke="#eef3fb" stroke-width="4"/>',
  shield:'<path d="M20 3l15 5q0 21-15 29Q5 29 5 8Z" fill="#5f8fd8"/><path d="M20 9v22M11 16h18" stroke="#fff" stroke-width="4"/>',
  flag:'<path d="M8 37V4" stroke="#8a5a32" stroke-width="4"/><path d="M10 6q8-4 13 1t13 1l-5 8 5 8q-8 4-13-1t-13 0Z" fill="#3f74d0"/>',
+ ring:'<ellipse cx="20" cy="23" rx="13" ry="11" fill="none" stroke="#ffc933" stroke-width="6"/><path d="M14 11l6-7 6 7-6 5Z" fill="#7cc4ee"/>',
+ medal:'<path d="M9 3h8l5 16h-7ZM31 3h-8l-5 16h7Z" fill="#c8333f"/><circle cx="20" cy="27" r="10" fill="#ffc933"/><circle cx="20" cy="27" r="4" fill="#ffe58a"/>',
+ axe:'<path d="M7 35L27 9l4 3L11 38Z" fill="#b9763f"/><path d="M19 8q10-10 19 6l-9 11q0-10-12-11Z" fill="#dfe4ee"/>',
+ armor:'<path d="M10 6l6-2q4 6 8 0l6 2 6 9-6 4v17H10V19l-6-4Z" fill="#9fb4d0"/><path d="M10 29h20v5H10Z" fill="#ffc933"/>',
+ potion:'<path d="M16 4h8v9q9 4 9 13 0 11-13 11T7 26q0-9 9-13Z" fill="#dff3ff"/><path d="M9 24h22q2 11-11 11T9 24Z" fill="#4fc95a"/><path d="M15 3h10v5H15Z" fill="#b9763f"/>',
+ gem:'<path d="M10 8h20l7 9-17 19L3 17Z" fill="#f0606c"/><path d="M3 17h34M13 17l7 19 7-19-7-9Z" fill="none"/>',
  coin:'<ellipse cx="20" cy="25" rx="15" ry="9" fill="#d9901a"/><ellipse cx="20" cy="18" rx="15" ry="9" fill="#ffc933"/><ellipse cx="20" cy="18" rx="8" ry="4" fill="#ffe58a"/>'};
-['shop','prize','book','castle','bag','swords','gear'].forEach((k,i)=>$('nav').children[i].querySelector('i').innerHTML=SV(IC[k]));
+['shop','prize','scroll','castle','coin','swords','gear','spell','bag'].forEach((k,i)=>$('nav').children[i].querySelector('i').innerHTML=SV(IC[k]));
 const icon=k=>{const i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(SV(IC[k]).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" '));return i};
 const ICON={coin:icon('coin'),helm:icon('helm'),shield:icon('shield'),swords:icon('swords'),flag:icon('flag')};
 
@@ -530,6 +682,9 @@ drawCastle=function(c){
   ctx.strokeStyle='#e8e8f0';ctx.lineWidth=2;ctx.stroke();txt(castleLevel(c),sx+13,sy+16,12,'#fff');
   const name=c===capital()&&S.nation?NATIONS[S.nation].baskent:c.name;
   ctx.font='bold 13px sans-serif';ctx.strokeStyle=OL;ctx.lineWidth=4;ctx.strokeText(name,x,y+47);txt(name,x,y+47,13,'#fff');
+  if(c.owner!=='me'){const s=fmt(defPoints(c));ctx.font='bold 14px sans-serif';const bw=ctx.measureText(s).width+38;
+    rbox(x-bw/2,y+53,bw,24,12,'rgba(22,26,30,.82)');if(ICON.shield.naturalWidth)ctx.drawImage(ICON.shield,x-bw/2+6,y+55,20,20);
+    ctx.textAlign='left';txt(s,x-bw/2+30,y+70,14,'#fff');ctx.textAlign='center'}
 };
 
 // seçili kalenin düğmeleri
@@ -590,18 +745,25 @@ decor=function(g,q,r){
 // ===== BAŞLAT =====
 if(!S.nation)open('Milletini seç',Object.entries(NATIONS).map(([id,n])=>[n.ad,()=>{S.nation=id;save()}]),false);
 if(!S.nation)[...$('box').querySelectorAll('button')].forEach((b,i)=>b.insertAdjacentHTML('afterbegin','<img src="'+[SOLDIER.me,ENG.soldier][i].src+'">'));
-const p0=pos(capital().q,capital().r);cam.x=p0.x-innerWidth/2;cam.y=p0.y-innerHeight/2;
+function center(){cam.z=innerHeight<500?.75:1;const p=pos(capital().q,capital().r);cam.x=p.x-innerWidth/2/cam.z;cam.y=p.y-innerHeight/2/cam.z}
+center();matchMedia('(orientation:landscape)').addEventListener('change',center);
+$('full').onclick=()=>{const e=document.documentElement;if(e.requestFullscreen)e.requestFullscreen().then(()=>screen.orientation.lock('landscape')).catch(()=>toast('Telefonu elle yan çevir'))};
+// uygulama olarak kurulum (yalnızca internetten açıldığında)
+if(location.protocol==='https:'&&navigator.serviceWorker)navigator.serviceWorker.register('sw.js').catch(()=>{});
 let last=performance.now(),uiT=0;
 let hudEls;
 function hudText(){
  if(!hudEls||hudEls.nation!==S.nation){$('stats').textContent='';
   hudEls=[COIN.src,myArt('me','soldier').src,null,GEM.src].map(src=>{const chip=document.createElement('div'),b=document.createElement('b'),small=document.createElement('small');
-   if(src){const i=new Image();i.src=src;chip.append(i)}else chip.append('⭐');const t=document.createElement('span');t.append(b,small);chip.append(t);$('stats').append(chip);return[b,small]});hudEls.nation=S.nation;const d=document.createElement('div');d.id='perks';$('stats').children[2].before(d)}
- const oz=[['⚔️','atk',2],['🛡️','def',3],['💰','gold',5],['💂','prod',5],['🐎','speed',5],['🏴','loot',50]].filter(p=>perk(p[1])).map(p=>'<em>'+p[0]+(p[1]==='loot'?'+'+p[2]*perk(p[1]):'%'+p[2]*perk(p[1]))+'</em>').join('')||'<em>Özellik yok</em>';
- if($('perks').innerHTML!==oz)$('perks').innerHTML=oz;
- [[fmt(S.gold),'+'+fmt(income())+'/sn'],[fmt(mine().reduce((s,c)=>s+c.troops,0)),'asker'],['Sv '+S.level,'XP %'+Math.floor(S.xp/xpNeed(S.level)*100)],[fmt(S.gems),'elmas']]
+   if(src){const i=new Image();i.src=src;chip.append(i)}else chip.append('⭐');const t=document.createElement('span');t.append(b,small);const plus=document.createElement('span');plus.className='plus';chip.append(t,plus);$('stats').append(chip);return[b,small,plus]});hudEls.nation=S.nation;const lv=$('stats').children[2];lv.onclick=()=>{if(!S.nation||ended||MP)return;rewards()}}
+ // alınan güçlendirmeler ilgili göstergenin yanında: altın ve asker
+ [[['💰+%',perk('gold')*5+item('gold')],['🪙+',S.eq.ring?1:0],['🏴+',perk('loot')*50]],
+  [['⚔️+%',perk('atk')*2+item('atk')],['🛡️+%',perk('def')*3+item('def')],['💂+%',perk('prod')*5+item('prod')],['🐎+%',perk('speed')*5+item('spd')]]].forEach((list,i)=>{
+  const h=list.filter(p=>p[1]).map(p=>'<em>'+p[0]+p[1]+'</em>').join('');if(hudEls[i][2].innerHTML!==h)hudEls[i][2].innerHTML=h});
+ const cb=$('nav').children[8];if(cb.dataset.n!==''+(S.chests||''))cb.dataset.n=S.chests||'';
+ [[fmt(S.gold),'+'+dec(income())+'/sn'],[fmt(mine().reduce((s,c)=>s+c.troops,0)),'asker'],['Sv '+S.level,'XP %'+Math.floor(S.xp/xpNeed(S.level)*100)],[fmt(S.gems),'elmas']]
   .forEach((v,i)=>v.forEach((t,j)=>{if(hudEls[i][j].textContent!==t)hudEls[i][j].textContent=t}))}
-function loop(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;if(MP)duelStep(dt);else if(S.nation&&!isOpen())step(dt);draw();
+function loop(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;if(MP)duelStep(dt);else if(S.nation&&!isOpen()&&getComputedStyle($('rot')).display==='none')step(dt);draw();
  if(now-uiT>250){uiT=now;hudText()}
  requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
